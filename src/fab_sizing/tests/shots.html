@@ -33,6 +33,7 @@ f.addEventListener("load", () => {
   if (win.Fab3D && win.Fab3D.ready) { win.Fab3D.setInstant(true); win.Fab3D.setAutoRotate(false); }
   if (q.get("view") && win.Fab3D && win.Fab3D.ready) setTimeout(() => { doc.querySelector(`[data-view="${q.get("view")}"]`).click(); win.Fab3D.renderNow(); }, 60);      // 等顯示範圍切換完再換視角
   if (q.get("zoom")) { doc.querySelector("#heroScene canvas").dispatchEvent(new win.WheelEvent("wheel", { deltaY: Math.log(+q.get("zoom")) / .0011, bubbles: true, cancelable: true })); win.Fab3D.renderNow(); }
+  if (q.get("stats")) { doc.getElementById("hsStatsBtn").click(); win.Fab3D.renderNow(); }
   if (q.get("wind")) doc.querySelector(`[data-wind="${q.get("wind")}"]`).click();
   if (win.Fab3D && win.Fab3D.ready) { win.Fab3D.advance(Number(q.get("t") || 20)); win.Fab3D.renderNow(); }
   if (q.get("pick") && win.Fab3D && win.Fab3D.ready) setTimeout(() => {

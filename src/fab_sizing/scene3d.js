@@ -1415,7 +1415,7 @@ function updateLabels() {
     if (show) { l.el.style.display = ""; l.sx = (_v.x + 1) / 2 * w; l.sy = (1 - _v.y) / 2 * h - (stage && l.kind === "level" && upper(l) ? tall(l) + 8 : 0); } else l.el.style.display = "none";
     l.shown = show;
   }
-  const side = host.parentElement.querySelector(".hs-side"), lim = side && side.offsetLeft > w * .5 ? side.offsetLeft - 10 : 1e9;      // 地標快被右邊的數字卡蓋住時往左移
+  const side = host.parentElement.querySelector(".hs-side"), lim = S.panel && side && side.offsetLeft > w * .5 ? side.offsetLeft - 10 : 1e9;      // 地標快被右邊的數字卡蓋住時往左移
   for (const l of labels) if (l.kind === "mark" && l.shown) { const over = l.sx + (l.bw || (l.bw = l.el.offsetWidth || 100)) / 2 - lim; if (over > 0 && over < 170) l.sx -= over; }
   if (!stage && S.cut < .5) {  // 地標與廠房、風向標籤太近時往上錯開，廠房標籤的位置優先
     const done = labels.filter(l => l.shown && l.kind === "fab"); for (const l of done) l.bw = l.el.offsetWidth || 60;
@@ -1447,11 +1447,11 @@ function placeCamera(c = camera, t = S.target, rad = S.radius, az = S.az, pol = 
 function fitView(points, az, pol, m) {
   const c = new T.PerspectiveCamera(camera.fov, camera.aspect, 1, 20000), t = points.reduce((s, p) => s.add(p), new T.Vector3()).multiplyScalar(1 / points.length); let rad = 1200;
   const right = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), up = new T.Vector3(-Math.cos(pol) * Math.sin(az), Math.sin(pol), -Math.cos(pol) * Math.cos(az)), tan = Math.tan(camera.fov * DEG / 2);
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 48; k++) {                 // 每步只走一半：近處的點透視放大得快，一次走滿會來回震盪、停在偏遠的位置
     placeCamera(c, t, rad, az, pol); c.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const p of points) { _v.copy(p).project(c); x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
-    const ax0 = -1 + 2 * m[3], ax1 = 1 - 2 * m[1], ay0 = -1 + 2 * m[2], ay1 = 1 - 2 * m[0], s = Math.max((x1 - x0) / (ax1 - ax0), (y1 - y0) / (ay1 - ay0));
-    t.addScaledVector(right, ((x0 + x1) / 2 / s - (ax0 + ax1) / 2) * rad * s * tan * camera.aspect).addScaledVector(up, ((y0 + y1) / 2 / s - (ay0 + ay1) / 2) * rad * s * tan); rad *= s;
+    const ax0 = -1 + 2 * m[3], ax1 = 1 - 2 * m[1], ay0 = -1 + 2 * m[2], ay1 = 1 - 2 * m[0], s = Math.sqrt(Math.max((x1 - x0) / (ax1 - ax0), (y1 - y0) / (ay1 - ay0)));
+    t.addScaledVector(right, ((x0 + x1) / 2 / s - (ax0 + ax1) / 2) * .5 * rad * s * tan * camera.aspect).addScaledVector(up, ((y0 + y1) / 2 / s - (ay0 + ay1) / 2) * .5 * rad * s * tan); rad *= s;
   }
   return { target: t, radius: rad, az, pol };
 }
@@ -1483,8 +1483,8 @@ function views() {
   const stairs = levels.flatMap(l => levelCorners(l, 1, 8)), exAz = az + 8 * DEG, exPol = 51 * DEG;
   return {
     site: { ...siteV, explode: 0, cut: 0 },
-    // 單廠外觀：從西北側看，大門與廣場在前景，廠務棟和冷卻水塔從後方露出來；右邊留給數字卡
-    fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH)), local(-d.len / 2 + 100, 0, -d.wid / 2 - 70), local(-d.len / 2, 0, -d.wid / 2 - 70)], az + 219 * DEG, 66 * DEG, [.1, .29, .06, .02]), explode: 0, cut: 0 },
+    // 單廠外觀：從西北側看，大門與廣場在前景，廠務棟和冷卻水塔從後方露出來；數字卡打開時右邊留白給它，收起時把廠房放大置中
+    fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH)), local(-d.len / 2 + 100, 0, -d.wid / 2 - 70), local(-d.len / 2, 0, -d.wid / 2 - 70)], az + 219 * DEG, 66 * DEG, S.panel ? [.1, .3, .08, .03] : [.1, .05, .08, .05]), explode: 0, cut: 0 },
     cut: { target: local(-d.len / 2 + 41 * d.totalH / 31.9, d.totalH * .66, 0), radius: 122 * d.totalH / 31.9, az: az - 9 * DEG, pol: 79 * DEG, explode: 0, cut: 1 },
     explode: { ...(stairs.length ? fitView(stairs, exAz, exPol, [.04, .03, .17, .15]) : siteV), explode: 1, cut: 0 }
   };
@@ -1775,6 +1775,8 @@ window.Fab3D = {
   setInstant(on) { S.instant = !!on; if (on) S.tween = null; },          // 視角切換不做動畫（測試用；系統設定「減少動態效果」時也會開啟）
   setQuality(q) { S.quality = q; resize(); },
   renderNow(fast) { if (!renderer) return; animate(); placeCamera(); draw(fast); updateLabels(); },   // 立刻畫一格（測試用）
+  // 右上角的數字卡打開或收起：單廠外觀會重新取景；使用者已經自己轉過鏡頭時不動它
+  setPanel(open) { S.panel = !!open; S.dirty = true; if (S.mode === "fab" && !S.touched) flyTo(views().fab, 700); },
   set onSelect(fn) { onSelect = fn; }, set onView(fn) { onView = fn; },
   get ready() { return !!renderer; },
   get mode() { return S.mode; }, get cutPos() { return S.cutPos; },

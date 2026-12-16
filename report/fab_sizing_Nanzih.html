@@ -197,9 +197,13 @@
   .hs-scope button[aria-pressed="true"] { background: var(--hs-hi); color: #1a1405; font-weight: 700; }
   .hs-scene { position: relative; min-height: 0; }
   .hs-scene svg { display: block; width: 100%; height: 100%; }
-  /* 右上角：平常是六個大數字；點了樓層就換成那一層的設備清單 */
+  /* 右上角：按鈕可以打開六個大數字；點了樓層就換成那一層的設備清單 */
   .hs-side { position: absolute; right: 0; top: 0; width: min(29.5%, 640px); height: 100%; pointer-events: none; } .hs-side > * { pointer-events: auto; }
-  .hs-side.sel .hs-stats, .hs-side:not(.sel) .hs-card, .hs-side.hide-stats .hs-stats { display: none; }
+  .hs-side:not(.open) .hs-stats, .hs-side.sel .hs-stats, .hs-side:not(.sel) .hs-card, .hs-side.hide-stats .hs-stats, .hs-side.sel .hs-toggle, .hs-side.hide-stats .hs-toggle { display: none; }
+  /* 六個大數字的開關：預設收起，讓 3D 畫面完整露出來 */
+  .hs-toggle { display: block; margin: 12px 12px 8px auto; padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(9, 15, 28, .78); color: #dbe6f3; font: inherit; font-size: calc(var(--u) * 14); cursor: pointer; white-space: nowrap; }
+  .hs-toggle:hover { border-color: var(--hs-hi); } .hs-toggle:focus-visible { outline: 2px solid var(--hs-hi); outline-offset: 2px; }
+  .hs-side.open .hs-toggle { background: var(--hs-hi); border-color: var(--hs-hi); color: #1a1405; font-weight: 700; }
   .hs-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hs-stat { padding: 7px 12px 8px; border-radius: 10px; background: rgba(9, 15, 28, .8); border: 1px solid rgba(255,255,255,.14); min-width: 0; }
   .hs-stat .l { font-size: calc(var(--u) * 12.5); color: var(--hs-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -232,6 +236,10 @@
   .hs-key span { display: inline-flex; align-items: center; gap: 5px; }
   .hs-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
 
+  /* 簡報版：只有主畫面，佔滿整個視窗（由 build.ps1 移除備詢內容並加上 slides 這個 class） */
+  .slides-only { display: none; } .slides .slides-only { display: inline; }
+  .slides .layout { display: block; max-width: none; padding: 0; }
+  .slides .hero-stage { height: 100vh; max-height: none; border-radius: 0; }
   /* 3D 場景：畫布、疊在上面的標籤、視角按鈕 */
   [hidden] { display: none !important; }
   .f3-canvas { display: block; width: 100%; height: 100%; border-radius: 12px; outline: none; cursor: grab; touch-action: none; }
@@ -503,7 +511,7 @@
     .hero-stage { height: auto; min-height: 0; max-height: none; padding: 16px; }
     .hs-scene { display: grid; gap: 10px; }
     #heroScene { height: auto !important; aspect-ratio: 1600 / 704; }
-    .hs-side { position: static; width: auto; }
+    .hs-side { position: static; width: auto; } .hs-modes, .hs-hint { position: static; max-width: none; }      /* 按鈕與說明排在畫面下方，不壓到數字卡 */
     .hs-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .hs-card { max-height: none; }
     .fig-grid { grid-template-columns: minmax(0, 1fr); }
@@ -517,7 +525,7 @@
 </head>
 <body class="viz-root panel-hidden">
 
-<header class="topbar" id="topbar">
+<!--DETAIL--><header class="topbar" id="topbar">
   <div class="topbar-title">
     <h1>楠梓 2 奈米廠：廠房規模與空調機組試算</h1>
     <p>Group 2｜General HVAC and Cleanroom System</p>
@@ -547,7 +555,7 @@
     </fieldset>
     <button type="button" class="btn" id="togglePanel" aria-controls="panel" aria-expanded="false">顯示假設面板</button>
   </form>
-</header>
+</header><!--/DETAIL-->
 
 <div class="layout">
   <main id="main">
@@ -582,15 +590,16 @@
           <p id="hsWindNote" aria-live="polite"></p>
         </div>
         <div class="hs-levels" id="hsLevels" role="group" aria-label="切換樓層" hidden></div>
-        <p class="hs-hint" id="hsHint" hidden><span id="hsHintText">拖曳旋轉・滾輪縮放・右鍵或 Shift 拖曳平移・點廠房靠近看</span><br>周邊圖資 © OpenStreetMap contributors</p>
+        <p class="hs-hint" id="hsHint" hidden><span id="hsHintText">拖曳旋轉・滾輪縮放・右鍵或 Shift 拖曳平移・點廠房靠近看</span><br><span class="slides-only">廠房外觀與設備配置為示意・</span>周邊圖資 © OpenStreetMap contributors</p>
         <aside class="hs-side" id="heroSide">
+          <button type="button" class="hs-toggle" id="hsStatsBtn" aria-expanded="false" aria-controls="heroStats">顯示關鍵數字</button>
           <div class="hs-stats" id="heroStats"></div>
           <div class="hs-card" id="heroCard" aria-live="polite"></div>
         </aside>
       </div>
     </section>
 
-    <p class="detail-divider">以下是詳細試算，備詢用</p>
+    <!--DETAIL--><p class="detail-divider">以下是詳細試算，備詢用</p>
     <p class="notice">每個數字都由假設面板裡的參數算出，是換算關係的示例，不是定案的設計值；參數一改，上面的剖視圖與下面所有數字會同步重算。</p>
     <nav class="toc" aria-label="段落">
       <a href="#sec-hero">FAB 剖視</a>
@@ -804,9 +813,10 @@
         <li>本專案的外氣與氣候分析：<code>01_design_inputs_Nanzih.csv</code>、<code>02_design_inputs_Nanzih.csv</code>、<code>02_climate_bin_hours_Nanzih.csv</code>、<code>02_climate_annual_stats_Nanzih.csv</code>。notebook 重跑後，本頁內嵌的數值需要手動更新。</li>
       </ul>
     </section>
+  <!--/DETAIL-->
   </main>
 
-  <aside class="panel" id="panel" aria-labelledby="h-panel">
+  <!--DETAIL--><aside class="panel" id="panel" aria-labelledby="h-panel">
     <div class="panel-head">
       <h2 id="h-panel">假設面板</h2>
       <span class="count" id="changedCount"></span>
@@ -814,7 +824,7 @@
     </div>
     <p class="panel-intro">每個參數旁的標籤說明預設值的來源。虛線框的「本組假設」沒有公開資料可依據，是待確認的量級估計。</p>
     <div id="groups"></div>
-  </aside>
+  </aside><!--/DETAIL-->
 </div>
 
 <noscript><p style="padding:24px">這一頁需要開啟 JavaScript 才能計算與顯示。</p></noscript>
@@ -2604,7 +2614,7 @@ function updateLabels() {
     if (show) { l.el.style.display = ""; l.sx = (_v.x + 1) / 2 * w; l.sy = (1 - _v.y) / 2 * h - (stage && l.kind === "level" && upper(l) ? tall(l) + 8 : 0); } else l.el.style.display = "none";
     l.shown = show;
   }
-  const side = host.parentElement.querySelector(".hs-side"), lim = side && side.offsetLeft > w * .5 ? side.offsetLeft - 10 : 1e9;      // 地標快被右邊的數字卡蓋住時往左移
+  const side = host.parentElement.querySelector(".hs-side"), lim = S.panel && side && side.offsetLeft > w * .5 ? side.offsetLeft - 10 : 1e9;      // 地標快被右邊的數字卡蓋住時往左移
   for (const l of labels) if (l.kind === "mark" && l.shown) { const over = l.sx + (l.bw || (l.bw = l.el.offsetWidth || 100)) / 2 - lim; if (over > 0 && over < 170) l.sx -= over; }
   if (!stage && S.cut < .5) {  // 地標與廠房、風向標籤太近時往上錯開，廠房標籤的位置優先
     const done = labels.filter(l => l.shown && l.kind === "fab"); for (const l of done) l.bw = l.el.offsetWidth || 60;
@@ -2636,11 +2646,11 @@ function placeCamera(c = camera, t = S.target, rad = S.radius, az = S.az, pol = 
 function fitView(points, az, pol, m) {
   const c = new T.PerspectiveCamera(camera.fov, camera.aspect, 1, 20000), t = points.reduce((s, p) => s.add(p), new T.Vector3()).multiplyScalar(1 / points.length); let rad = 1200;
   const right = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), up = new T.Vector3(-Math.cos(pol) * Math.sin(az), Math.sin(pol), -Math.cos(pol) * Math.cos(az)), tan = Math.tan(camera.fov * DEG / 2);
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 48; k++) {                 // 每步只走一半：近處的點透視放大得快，一次走滿會來回震盪、停在偏遠的位置
     placeCamera(c, t, rad, az, pol); c.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const p of points) { _v.copy(p).project(c); x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
-    const ax0 = -1 + 2 * m[3], ax1 = 1 - 2 * m[1], ay0 = -1 + 2 * m[2], ay1 = 1 - 2 * m[0], s = Math.max((x1 - x0) / (ax1 - ax0), (y1 - y0) / (ay1 - ay0));
-    t.addScaledVector(right, ((x0 + x1) / 2 / s - (ax0 + ax1) / 2) * rad * s * tan * camera.aspect).addScaledVector(up, ((y0 + y1) / 2 / s - (ay0 + ay1) / 2) * rad * s * tan); rad *= s;
+    const ax0 = -1 + 2 * m[3], ax1 = 1 - 2 * m[1], ay0 = -1 + 2 * m[2], ay1 = 1 - 2 * m[0], s = Math.sqrt(Math.max((x1 - x0) / (ax1 - ax0), (y1 - y0) / (ay1 - ay0)));
+    t.addScaledVector(right, ((x0 + x1) / 2 / s - (ax0 + ax1) / 2) * .5 * rad * s * tan * camera.aspect).addScaledVector(up, ((y0 + y1) / 2 / s - (ay0 + ay1) / 2) * .5 * rad * s * tan); rad *= s;
   }
   return { target: t, radius: rad, az, pol };
 }
@@ -2672,8 +2682,8 @@ function views() {
   const stairs = levels.flatMap(l => levelCorners(l, 1, 8)), exAz = az + 8 * DEG, exPol = 51 * DEG;
   return {
     site: { ...siteV, explode: 0, cut: 0 },
-    // 單廠外觀：從西北側看，大門與廣場在前景，廠務棟和冷卻水塔從後方露出來；右邊留給數字卡
-    fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH)), local(-d.len / 2 + 100, 0, -d.wid / 2 - 70), local(-d.len / 2, 0, -d.wid / 2 - 70)], az + 219 * DEG, 66 * DEG, [.1, .29, .06, .02]), explode: 0, cut: 0 },
+    // 單廠外觀：從西北側看，大門與廣場在前景，廠務棟和冷卻水塔從後方露出來；數字卡打開時右邊留白給它，收起時把廠房放大置中
+    fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH)), local(-d.len / 2 + 100, 0, -d.wid / 2 - 70), local(-d.len / 2, 0, -d.wid / 2 - 70)], az + 219 * DEG, 66 * DEG, S.panel ? [.1, .3, .08, .03] : [.1, .05, .08, .05]), explode: 0, cut: 0 },
     cut: { target: local(-d.len / 2 + 41 * d.totalH / 31.9, d.totalH * .66, 0), radius: 122 * d.totalH / 31.9, az: az - 9 * DEG, pol: 79 * DEG, explode: 0, cut: 1 },
     explode: { ...(stairs.length ? fitView(stairs, exAz, exPol, [.04, .03, .17, .15]) : siteV), explode: 1, cut: 0 }
   };
@@ -2964,6 +2974,8 @@ window.Fab3D = {
   setInstant(on) { S.instant = !!on; if (on) S.tween = null; },          // 視角切換不做動畫（測試用；系統設定「減少動態效果」時也會開啟）
   setQuality(q) { S.quality = q; resize(); },
   renderNow(fast) { if (!renderer) return; animate(); placeCamera(); draw(fast); updateLabels(); },   // 立刻畫一格（測試用）
+  // 右上角的數字卡打開或收起：單廠外觀會重新取景；使用者已經自己轉過鏡頭時不動它
+  setPanel(open) { S.panel = !!open; S.dirty = true; if (S.mode === "fab" && !S.touched) flyTo(views().fab, 700); },
   set onSelect(fn) { onSelect = fn; }, set onView(fn) { onView = fn; },
   get ready() { return !!renderer; },
   get mode() { return S.mode; }, get cutPos() { return S.cutPos; },
@@ -4535,11 +4547,14 @@ window.Fab3D = {
     pending = true;
     queueMicrotask(() => { pending = false; render(); });
   }
+  const SLIDES = document.body.classList.contains("slides");      // 簡報版沒有頂列、詳細試算與假設面板
   function render() {
     const out = computeModel(state);
     const k = view.scope === "campus" ? state.phases : 1;
     hideTip();
     renderHero(out, k);
+    window.FabUI.last = out;
+    if (SLIDES) return;
     renderTarget(out);
     renderTiles(out, k);
     renderScale(out, k);
@@ -4552,7 +4567,6 @@ window.Fab3D = {
     refreshInputs();
     $("#scopeCampusLabel").textContent = `全園區（${state.phases} 期）`;
     for (const node of document.querySelectorAll("[data-scope]")) node.textContent = $("#kpiScope").textContent;
-    window.FabUI.last = out;
   }
 
   /* ---------- 頂列設定 ---------- */
@@ -4567,7 +4581,7 @@ window.Fab3D = {
     view.scope = scope; syncRadios();
     if (fab3d && (fab3d.mode === "site" || fab3d.mode === "fab")) queueMicrotask(() => queueMicrotask(() => fab3d.setView(scope === "campus" ? "site" : "fab")));      // 等場景依新範圍重建後再取景
   }
-  $("#filters").addEventListener("change", e => {
+  if (!SLIDES) $("#filters").addEventListener("change", e => {
     const t = e.target;
     if (t.name === "scope") setScope(t.value);
     else if (t.name === "designPct") state.designPct = t.value;
@@ -4579,17 +4593,22 @@ window.Fab3D = {
   }
   // 全螢幕：簡報時只留主畫面
   const heroStage = $("#sec-hero");
+  $("#hsStatsBtn").addEventListener("click", () => {
+    const open = $("#heroSide").classList.toggle("open");
+    $("#hsStatsBtn").setAttribute("aria-expanded", String(open)); $("#hsStatsBtn").textContent = open ? "隱藏關鍵數字" : "顯示關鍵數字";
+    if (fab3d) fab3d.setPanel(open);
+  });
   if (!heroStage.requestFullscreen) $("#hsFull").hidden = true;
   $("#hsFull").addEventListener("click", () => {
     if (document.fullscreenElement) document.exitFullscreen(); else heroStage.requestFullscreen().catch(() => {});
   });
   document.addEventListener("fullscreenchange", () => { $("#hsFull").textContent = document.fullscreenElement ? "離開全螢幕" : "全螢幕"; });
-  $("#togglePanel").addEventListener("click", e => {
+  if (!SLIDES) $("#togglePanel").addEventListener("click", e => {
     const hidden = document.body.classList.toggle("panel-hidden");
     e.currentTarget.textContent = hidden ? "顯示假設面板" : "隱藏假設面板";
     e.currentTarget.setAttribute("aria-expanded", String(!hidden));
   });
-  $("#resetAll").addEventListener("click", () => {
+  if (!SLIDES) $("#resetAll").addEventListener("click", () => {
     for (const key of Object.keys(state)) delete state[key];
     Object.assign(state, clone(DEFAULTS));
     syncRadios();
@@ -4597,13 +4616,13 @@ window.Fab3D = {
   });
 
   // 頂列高度會隨視窗寬度換行而改變，面板的黏貼位置跟著調整
-  const topbar = $("#topbar");
+  const topbar = $("#topbar") || { offsetHeight: 0 };
   const setTopbarHeight = () => document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
-  if (window.ResizeObserver) new ResizeObserver(setTopbarHeight).observe(topbar);
+  if (window.ResizeObserver && !SLIDES) new ResizeObserver(setTopbarHeight).observe(topbar);
   setTopbarHeight();
 
   // 公開資料錨點：固定內容，只建立一次
-  $("#anchors").append(
+  if (!SLIDES) $("#anchors").append(
     el("dt", null, document.createTextNode("已公布的全園區規模"), badge("public")),
     ...[
       ["潔淨室（第一至五期）", num(ANCHORS.campusCleanroomM2 / 1e4, 2) + " 萬 m²"],
@@ -4649,7 +4668,7 @@ window.Fab3D = {
   }
 
   window.FabUI = { state, view, render, last: null };
-  buildPanel();
+  if (!SLIDES) buildPanel();
   syncRadios();
   render();
 

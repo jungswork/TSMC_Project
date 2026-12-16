@@ -1,6 +1,9 @@
 # fab_sizing：廠房規模與 3D 剖視頁面的原始檔
 
-這個資料夾是 `report/fab_sizing_Nanzih.html` 的原始檔。成品是一個可以離線開啟的單一 HTML，內容有兩部分：最上方是可操控的 3D 廠區模型（簡報用），下方是九段詳細試算（備詢用）。
+這個資料夾是下面兩個成品的原始檔，兩個都是可以離線開啟的單一 HTML，由同一支腳本一起產生，數字永遠相同：
+
+- `report/fab_sizing_Nanzih.html`：完整版。最上方是可操控的 3D 廠區模型，下方是九段詳細試算（備詢用）與假設面板。
+- `report/fab_sizing_Nanzih_slides.html`：簡報版。只有 3D 主畫面，佔滿整個視窗。`src.html` 裡用 `<!--DETAIL-->` 與 `<!--/DETAIL-->` 標出備詢內容，建置時移除。
 
 **為什麼要分成原始檔和成品**：成品必須是單一檔，所以 3D 函式庫 three.js（約 600 KB）和周邊圖資（約 120 KB）都嵌在 HTML 裡，整個檔案超過 1 MB，直接改它很難維護。平常只改這裡的 `src.html` 與 `scene3d.js`，再用 `build.ps1` 組合出成品。**直接改 `report/` 裡的成品，下次建置時會被覆蓋。**
 
@@ -17,7 +20,7 @@
 | `osm_area.overpassql` | 向 OpenStreetMap 查詢圖資的條件（範圍約 4.5 × 3.9 公里） |
 | `osm_download.ps1` | 下載圖資到 `data/raw/osm/` |
 | `osm_compact.py` | 把下載的圖資轉成 `osm_compact.json` |
-| `build.ps1` | 組合出 `report/fab_sizing_Nanzih.html` |
+| `build.ps1` | 組合出 `report/` 裡的完整版與簡報版 |
 | `tests/` | 自動測試與截圖工具 |
 
 ---
@@ -30,7 +33,7 @@
 powershell -File src\fab_sizing\build.ps1
 ```
 
-輸出會覆蓋 `report\fab_sizing_Nanzih.html`。腳本只做文字替換，不需要安裝任何東西。
+輸出會覆蓋 `report\` 裡的完整版與簡報版。腳本只做文字替換，不需要安裝任何東西。
 
 如果出現「因為這個系統上已停用指令碼執行」的錯誤，代表這台電腦的 PowerShell 預設不允許執行腳本檔（Windows 的預設值）。在指令加上 `-ExecutionPolicy Bypass` 就能只對這一次執行放行，不會改到系統設定：
 
@@ -46,10 +49,12 @@ powershell -ExecutionPolicy Bypass -File src\fab_sizing\build.ps1
 powershell -File src\fab_sizing\tests\run-tests.ps1
 ```
 
-測試用無頭模式的 Edge（或 Chrome）開啟成品，共兩組：
+測試用無頭模式的 Edge（或 Chrome）開啟成品，共三組：
 
 - `harness.html`：計算結果、假設面板、圖表，以及不支援 3D 時的 SVG 退路。裡面有能量平衡的檢查，例如排熱量等於冰水負荷加壓縮機耗電。
 - `harness3d.html`：3D 場景的視角切換、點樓層與設備、滑桿、縮放、參數連動。包含三項規則檢查：期數等於畫出來的廠房數；單期產能從 5,000 到 40,000 片，廠房之間的淨距都不小於 11.5 公尺；機台、FFU、真空泵的模型數量等於試算的台數。
+
+- `harness_slides.html`：簡報版沒有備詢內容、佔滿視窗、3D 操作正常，數字和完整版相同。
 
 改完版面想目視檢查，用 `tests\shoot.ps1` 截圖，圖會存到暫存資料夾 `%TEMP%\fab_sizing_tests`。
 

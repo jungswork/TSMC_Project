@@ -62,7 +62,13 @@ async function run() {
   check("landmarks marked: mountain, high speed rail, freeway, metro, railway, river, stadium", ["半屏山", "台灣高鐵", "國道 1 號", "捷運紅線", "台鐵縱貫線", "後勁溪", "高雄國家體育場"].every(n => marks.some(m => m.textContent.includes(n))) && marks.length === 7, marks.map(m => m.textContent).join(" | "));
   check("map data: public facilities only, no place or road names", (() => { const o = JSON.parse($("#osm-data").textContent); return !o.places && !o.roadLabels && o.buildings.length < 150 && Object.keys(o.cups).length === 5; })());
   check("environment visible in overview", d.envVisible === true);
-  check("stats visible in overview", !$("#heroSide").classList.contains("hide-stats"));
+  const statsOn = () => win.getComputedStyle($("#heroStats")).display !== "none", toggleOn = () => win.getComputedStyle($("#hsStatsBtn")).display !== "none";
+  check("key figures closed by default, button shown", !statsOn() && toggleOn() && $("#hsStatsBtn").getAttribute("aria-expanded") === "false" && $("#hsStatsBtn").textContent === "顯示關鍵數字");
+  $("#hsStatsBtn").click(); await wait();
+  check("button opens the key figures", statsOn() && $("#hsStatsBtn").getAttribute("aria-expanded") === "true" && $("#hsStatsBtn").textContent === "隱藏關鍵數字" && doc.querySelectorAll("#heroStats .hs-stat").length === 6);
+  $("#hsStatsBtn").click(); await wait();
+  check("button closes them again", !statsOn() && $("#hsStatsBtn").textContent === "顯示關鍵數字");
+  $("#hsStatsBtn").click(); await wait();
 
   // view buttons
   const btn = v => doc.querySelector(`[data-view="${v}"]`);
@@ -70,7 +76,7 @@ async function run() {
   d = F.debug();
   check("explode view: levels spread", d.mode === "explode" && Math.abs(d.explode - 1) < 1e-6, d.mode + " " + d.explode);
   check("explode view: no base map, all 9 levels shown", d.envVisible === false && d.visibleLevels.length === 9 && plain().length === 1 && [...doc.querySelectorAll(".f3-fab, .f3-wind, .f3-mark")].every(e => e.style.display === "none"), JSON.stringify(d.visibleLevels));
-  check("explode view: button pressed, stats hidden, slider shown", btn("explode").getAttribute("aria-pressed") === "true" && $("#heroSide").classList.contains("hide-stats") && !$("#hsSliderWrap").hidden && $("#hsSliderLabel").textContent === "展開程度");
+  check("explode view: button pressed, stats hidden, slider shown", btn("explode").getAttribute("aria-pressed") === "true" && !statsOn() && !toggleOn() && !$("#hsSliderWrap").hidden && $("#hsSliderLabel").textContent === "展開程度");
   const levelLabels = () => [...doc.querySelectorAll(".f3-level")].filter(e => e.style.display !== "none").map(e => e.textContent);
   check("explode view: level labels with counts", levelLabels().some(t => t.includes("製程機台 564 台")) && levelLabels().some(t => t.includes("FFU 19,056 台")) && levelLabels().length >= 8 && levelLabels().some(t => t.includes("管線層")) && !levelLabels().some(t => t.includes("EL")), levelLabels().join(" | "));
 
@@ -140,7 +146,7 @@ async function run() {
   const before = F.debug().radius;
   canvas.dispatchEvent(new win.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -400 })); await wait();
   check("wheel zooms in", F.debug().radius < before, before + " -> " + F.debug().radius);
-  check("stats visible again in exterior view", !$("#heroSide").classList.contains("hide-stats"));
+  check("opened figures come back in exterior view", statsOn() && toggleOn());
 
   // scope + parameters reach the 3D model
   doc.querySelector('[data-scope-btn="campus"]').click(); await wait();

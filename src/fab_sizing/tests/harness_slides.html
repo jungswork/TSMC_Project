@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>slides harness</title></head>
+<body>
+<iframe id="f" src="../../../report/fab_sizing_Nanzih_slides.html" width="1600" height="900"></iframe>
+<pre id="result">pending</pre>
+<script>
+"use strict";
+// 簡報版：沒有備詢內容，3D 操作與數字和完整版一樣
+const results = [], check = (name, ok, detail) => results.push({ name, ok: !!ok, detail }), wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
+async function run() {
+  const win = document.getElementById("f").contentWindow, doc = win.document, $ = s => doc.querySelector(s), errors = [];
+  win.addEventListener("error", e => errors.push(String(e.message)));
+  const F = win.Fab3D; F.setInstant(true); await wait(400);
+  check("no detail content left", ["#topbar", "#filters", "#panel", "#sec-target", "#sec-kpi", "#sec-check", ".toc", ".detail-divider"].every(s => !$(s)) && !/備詢|假設面板/.test(doc.body.innerText));
+  check("3D ready, stage fills the window, no scrolling", F.ready && Math.abs($("#sec-hero").offsetHeight - 900) < 2 && doc.documentElement.scrollHeight <= 901 && doc.documentElement.scrollWidth <= 1600, $("#sec-hero").offsetHeight + " " + doc.documentElement.scrollHeight);
+  check("opens on the campus, figures closed", $("#hsCap").textContent === "10 萬" && win.getComputedStyle($("#heroStats")).display === "none");
+  check("attribution and note stay", $("#hsHint").innerText.includes("© OpenStreetMap contributors") && $("#hsHint").innerText.includes("示意"));
+  $('[data-scope-btn="phase"]').click(); await wait(300);
+  check("single phase", $("#hsCap").textContent === "2 萬" && F.debug().mode === "fab", F.debug().mode);
+  $("#hsStatsBtn").click(); await wait();
+  const v = [...doc.querySelectorAll("#heroStats .hs-stat .v")].map(n => n.firstChild.textContent).join("|");
+  check("same figures as the full version", v === "5.6 萬|564|19,056|121|41|33", v);
+  for (const name of ["cut", "explode", "site", "fab"]) { $(`[data-view="${name}"]`).click(); await wait(150); check("view " + name, F.debug().mode === name || (name === "cut" && F.debug().cut > .5), F.debug().mode); }
+  $('[data-view="explode"]').click(); await wait(150); [...doc.querySelectorAll("#hsLevels button")].find(b => b.textContent.includes("管線層")).click(); await wait(150);
+  check("level card works", $("#heroCard h3").textContent === "管線層" && $("#heroCard").textContent.includes("121 台"));
+  check("no script errors", !errors.length, errors.join("; "));
+  document.getElementById("result").textContent = JSON.stringify({ total: results.length, failed: results.filter(r => !r.ok).length, results }, null, 1);
+}
+document.getElementById("f").addEventListener("load", () => run().catch(e => { document.getElementById("result").textContent = JSON.stringify({ crashed: String(e && e.stack || e), results }, null, 1); }));
+</script>
+</body>
+</html>
