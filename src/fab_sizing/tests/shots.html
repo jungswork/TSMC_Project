@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>screenshot helper</title>
+<style>html, body { margin: 0; background: #888; } iframe { border: 0; display: block; }</style>
+</head>
+<body>
+<iframe id="f" src="../../../report/fab_sizing_Nanzih.html"></iframe>
+<script>
+"use strict";
+// Query options: w, h (iframe size), open=all|<group index list>, dark=1, hide=1, scope=campus, scroll=<px>
+const q = new URLSearchParams(location.search);
+const f = document.getElementById("f");
+f.width = q.get("w") || 1440;
+f.height = q.get("h") || 1700;
+f.addEventListener("load", () => {
+  const win = f.contentWindow, doc = win.document;
+  if (q.get("dark")) doc.documentElement.setAttribute("data-theme", "dark");
+  const open = q.get("open");
+  if (open) {
+    const all = [...doc.querySelectorAll("#groups details")];
+    const pick = open === "all" ? all.map((_, i) => i) : open.split(",").map(Number);
+    all.forEach((d, i) => { d.open = pick.includes(i); });
+  }
+  if (q.get("hide")) doc.getElementById("togglePanel").click();
+  if (q.get("scope")) {
+    const r = doc.querySelector(`input[name="scope"][value="${q.get("scope")}"]`);
+    r.checked = true; r.dispatchEvent(new win.Event("change", { bubbles: true }));
+  }
+  if (q.get("lv")) {
+    const node = [...doc.querySelectorAll("#heroScene .lvl")].find(n => n.getAttribute("aria-label").startsWith(q.get("lv")));
+    if (node) node.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  }
+  if (win.Fab3D && win.Fab3D.ready) { win.Fab3D.setInstant(true); win.Fab3D.setAutoRotate(false); }
+  if (q.get("view") && win.Fab3D && win.Fab3D.ready) setTimeout(() => { doc.querySelector(`[data-view="${q.get("view")}"]`).click(); win.Fab3D.renderNow(); }, 60);      // 等顯示範圍切換完再換視角
+  if (q.get("zoom")) { doc.querySelector("#heroScene canvas").dispatchEvent(new win.WheelEvent("wheel", { deltaY: Math.log(+q.get("zoom")) / .0011, bubbles: true, cancelable: true })); win.Fab3D.renderNow(); }
+  if (q.get("wind")) doc.querySelector(`[data-wind="${q.get("wind")}"]`).click();
+  if (win.Fab3D && win.Fab3D.ready) { win.Fab3D.advance(Number(q.get("t") || 20)); win.Fab3D.renderNow(); }
+  if (q.get("pick") && win.Fab3D && win.Fab3D.ready) setTimeout(() => {
+    win.Fab3D.renderNow();
+    const pos = win.Fab3D.screenOf(q.get("pick")) , cv = doc.querySelector("#heroScene canvas");
+    for (const type of ["pointerdown", "pointerup"]) cv.dispatchEvent(new win.PointerEvent(type, { bubbles: true, clientX: pos.x, clientY: pos.y, pointerId: 3, button: 0 }));
+    win.Fab3D.renderNow();
+    if (q.get("eq")) { doc.querySelector(`#heroCard [data-eq="${q.get("eq")}"]`).click(); win.Fab3D.renderNow(); }
+  }, 200);
+  for (const key of ["wspm", "phases"]) if (q.get(key)) { const i = doc.getElementById("in-" + key); i.value = q.get(key); i.dispatchEvent(new win.Event("change", { bubbles: true })); }
+  if (q.get("wspm") || q.get("phases")) setTimeout(() => win.Fab3D.renderNow(), 100);
+  if (q.get("scroll")) win.scrollTo(0, Number(q.get("scroll")));
+  if (q.get("tv")) for (const d of doc.querySelectorAll("details.tv")) d.open = true;
+  if (q.get("m")) for (const d of doc.querySelectorAll(".methods details")) d.open = true;
+  if (q.get("id")) setTimeout(() => {
+    const node = doc.querySelector(q.get("id"));
+    win.scrollTo(0, node.getBoundingClientRect().top + win.scrollY - doc.getElementById("topbar").offsetHeight - 10);
+  }, 60);
+  if (q.get("sec")) setTimeout(() => {
+    const node = doc.getElementById(q.get("sec"));
+    win.scrollTo(0, node.getBoundingClientRect().top + win.scrollY - doc.getElementById("topbar").offsetHeight - 10);
+  }, 50);
+});
+</script>
+</body>
+</html>

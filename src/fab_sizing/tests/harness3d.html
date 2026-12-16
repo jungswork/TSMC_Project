@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>3D harness</title></head>
+<body>
+<iframe id="f" src="../../../report/fab_sizing_Nanzih.html" width="1600" height="900"></iframe>
+<pre id="result">pending</pre>
+<script>
+"use strict";
+const results = [];
+const check = (name, ok, detail) => results.push({ name, ok: !!ok, detail });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let frameWin = null;
+// 無頭模式用虛擬時間，畫面更新的節奏不可靠：等一小段時間後強制畫一格再檢查
+const wait = async () => { await sleep(120); frameWin.Fab3D.renderNow(); };
+
+async function run() {
+  const win = document.getElementById("f").contentWindow, doc = win.document;
+  const errors = [];
+  win.addEventListener("error", e => errors.push(String(e.message)));
+  const $ = s => doc.querySelector(s);
+  const F = win.Fab3D;
+  frameWin = win;
+  await sleep(400);
+  F.setInstant(true); F.renderNow();
+  { const g = F.debug(), q = F.debug(); await sleep(600); const h = F.debug();
+    check("opens on the campus overview: five fabs, 10 萬, north-east wind, camera still", g.mode === "site" && g.buildings.length === 5 && $("#hsCap").textContent === "10 萬" && g.wind === "ne" && doc.querySelector("[data-view=site]").getAttribute("aria-pressed") === "true" && doc.querySelector(`[data-wind="ne"]`).getAttribute("aria-pressed") === "true" && h.radius === q.radius, JSON.stringify([g.mode, g.buildings, g.wind, g.radius])); }
+  doc.querySelector(`[data-scope-btn="phase"]`).click(); await sleep(120); F.setAutoRotate(false); F.renderNow();
+
+  check("three.js loaded (r149)", win.THREE && win.THREE.REVISION === "149", win.THREE && win.THREE.REVISION);
+  check("3D scene ready", F && F.ready);
+  check("canvas in hero, SVG fallback not shown", !!$("#heroScene canvas.f3-canvas") && !$("#heroScene svg.hs"));
+  check("view buttons + hint visible", !$("#hsModes").hidden && !$("#hsHint").hidden && $("#hsHint").textContent.includes("OpenStreetMap"));
+  let d = F.debug();
+  check("9 levels built", d.levels.join(",") === "usub,csub,clean,plenum,mech,roof,cubpump,cub,cubroof", d.levels.join(","));
+  check("every FFU drawn as its own unit (19,056)", d.ffuDrawn === 19056, d.ffuDrawn);
+  check("building sized from model area (about 250 m x 224 m)", Math.abs(d.dims.len * d.dims.wid - 56000) < 1 && Math.abs(d.dims.wid - 224.4) < 1, JSON.stringify(d.dims));
+  check("utility building as tall as the fab range: 28 m, two floors", d.dims.cubH === 28, JSON.stringify(d.dims));
+  { const e = d.heights; check("storey heights follow the given levels, no basement", e.usub === 6.95 && e.csub === 6.45 && Math.abs(e.clean + e.plenum - 10) < 1e-6 && e.mech === 8.5 && Math.abs(d.dims.totalH - 31.9) < 1e-6 && !("b1" in e), JSON.stringify(e)); }
+  check("pipe bridge: at least 5 m clear under the steel guard bar", d.dims.bridgeClear >= 5, d.dims.bridgeClear);
+  check("scene has real geometry", d.triangles > 200000 && d.calls > 20, d.triangles + " tris / " + d.calls + " calls");
+  const marks = [...doc.querySelectorAll(".f3-mark")];
+  const plain = () => [...doc.querySelectorAll(".f3-label:not(.f3-level):not(.f3-eq):not(.f3-mark)")].map(e => e.textContent);
+  check("surroundings carry no text: only the fab label and the landmarks", plain().join("|") === "P1", plain().join("|"));
+  check("single phase shows the exterior of one fab, headline 2 萬", d.mode === "fab" && d.buildings.join() === "P1" && $("#hsCap").textContent === "2 萬" && doc.querySelector("[data-view=fab]").getAttribute("aria-pressed") === "true", d.mode + " " + d.buildings + " " + $("#hsCap").textContent);
+  const scopeTo = async s => { doc.querySelector(`[data-scope-btn="${s}"]`).click(); await wait(); return F.debug(); };
+  d = await scopeTo("campus");
+  check("whole campus: five fabs, headline 10 萬, overview", d.mode === "site" && d.buildings.length === 5 && $("#hsCap").textContent === "10 萬" && plain().join("|").endsWith("P1|P2|P3|P4|P5"), d.mode + " " + d.buildings + " " + $("#hsCap").textContent);
+  check("people and chemical tankers use separate gates, at least 100 m apart on every fab", d.gates === 5 && d.doors === 5 && d.doorToGate > 100, d.doors + " doors, " + d.gates + " gates, nearest " + Math.round(d.doorToGate) + " m");
+  d = await scopeTo("phase");
+  check("back to single phase: only P1 again, nothing reserved or left over", d.mode === "fab" && d.buildings.join() === "P1" && !doc.querySelector(".f3-ghost") && $("#hsCap").textContent === "2 萬", d.mode + " " + d.buildings);
+  doc.querySelector("[data-view=site]").click(); await wait(); check("single phase, overview: still only P1", F.debug().buildings.join() === "P1");
+  const inView = () => marks.filter(m => { const r = m.getBoundingClientRect(), c = $("#heroScene").getBoundingClientRect(); return m.style.display !== "none" && r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; }).map(m => m.textContent);
+  check("overview frames mountain, high speed rail and freeway", ["半屏山", "台灣高鐵", "國道 1 號"].every(n => inView().some(t => t.includes(n))), inView().join(" | "));
+  check("level buttons hidden outside the exploded view", $("#hsLevels").hidden);
+  // wind
+  const wb = k => $(`#hsWind [data-wind="${k}"]`);
+  wb("ne").click(); d = F.debug(); check("north-east wind: north-east wind towards the south-west, steam drawn", d.wind === "ne" && d.airOn && d.windDir[0] < 0 && d.windDir[1] > 0 && d.steam > 50 && $("#hsWindNote").textContent.includes("12.0"), JSON.stringify([d.wind, d.windDir, d.steam]));
+  const p0 = d.windPhase; F.advance(1); const neStep = F.debug().windPhase - p0;
+  wb("w").click(); d = F.debug(); const p1 = d.windPhase; F.advance(1); const wStep = F.debug().windPhase - p1;
+  check("west sea breeze: blows east, faster, note shows 59.5%", d.wind === "w" && d.windDir[0] === 1 && d.windDir[1] === 0 && wStep > neStep && wb("w").getAttribute("aria-pressed") === "true" && $("#hsWindNote").textContent.includes("59.5"), neStep + " " + wStep);
+  wb("").click(); check("wind can be turned off", F.debug().wind === null && $("#hsWindNote").hidden); wb("ne").click(); d = F.debug();
+  check("landmarks marked: mountain, high speed rail, freeway, metro, railway, river, stadium", ["半屏山", "台灣高鐵", "國道 1 號", "捷運紅線", "台鐵縱貫線", "後勁溪", "高雄國家體育場"].every(n => marks.some(m => m.textContent.includes(n))) && marks.length === 7, marks.map(m => m.textContent).join(" | "));
+  check("map data: public facilities only, no place or road names", (() => { const o = JSON.parse($("#osm-data").textContent); return !o.places && !o.roadLabels && o.buildings.length < 150 && Object.keys(o.cups).length === 5; })());
+  check("environment visible in overview", d.envVisible === true);
+  check("stats visible in overview", !$("#heroSide").classList.contains("hide-stats"));
+
+  // view buttons
+  const btn = v => doc.querySelector(`[data-view="${v}"]`);
+  btn("explode").click(); await wait();
+  d = F.debug();
+  check("explode view: levels spread", d.mode === "explode" && Math.abs(d.explode - 1) < 1e-6, d.mode + " " + d.explode);
+  check("explode view: no base map, all 9 levels shown", d.envVisible === false && d.visibleLevels.length === 9 && plain().length === 1 && [...doc.querySelectorAll(".f3-fab, .f3-wind, .f3-mark")].every(e => e.style.display === "none"), JSON.stringify(d.visibleLevels));
+  check("explode view: button pressed, stats hidden, slider shown", btn("explode").getAttribute("aria-pressed") === "true" && $("#heroSide").classList.contains("hide-stats") && !$("#hsSliderWrap").hidden && $("#hsSliderLabel").textContent === "展開程度");
+  const levelLabels = () => [...doc.querySelectorAll(".f3-level")].filter(e => e.style.display !== "none").map(e => e.textContent);
+  check("explode view: level labels with counts", levelLabels().some(t => t.includes("製程機台 564 台")) && levelLabels().some(t => t.includes("FFU 19,056 台")) && levelLabels().length >= 8 && levelLabels().some(t => t.includes("管線層")) && !levelLabels().some(t => t.includes("EL")), levelLabels().join(" | "));
+
+  check("no wind on the exploded stage", F.debug().airOn === false && $("#hsWind").hidden);
+  // level buttons
+  const lvBtn = id => $(`#hsLevels [data-level="${id}"]`), lvOn = () => [...doc.querySelectorAll("#hsLevels [aria-pressed=true]")].map(b => b.textContent).join();
+  check("level buttons: all + 9 levels, top to bottom", !$("#hsLevels").hidden && [...doc.querySelectorAll("#hsLevels button")].map(b => b.dataset.level).join() === ",roof,mech,plenum,clean,csub,usub,cubroof,cub,cubpump" && lvOn() === "全部樓層", lvOn());
+  const wrong = []; for (const id of ["roof", "mech", "plenum", "clean", "csub", "usub", "cubroof", "cub", "cubpump"]) { lvBtn(id).click(); await wait(); const g = F.debug(); if (g.selected !== id || g.visibleLevels.join() !== id || lvOn() !== lvBtn(id).textContent || !$("#heroSide").classList.contains("sel")) wrong.push(id + ":" + g.selected + ":" + lvOn()); }
+  check("each button switches straight to that level", !wrong.length, wrong.join("; "));
+  $("#heroScene canvas").dispatchEvent(new win.KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true })); await wait();
+  check("PageDown steps to the previous level, button follows", F.debug().selected !== "cubpump" && lvOn() === lvBtn(F.debug().selected).textContent, F.debug().selected + " " + lvOn());
+  lvBtn("").click(); await wait(); check("全部樓層 returns to the staircase", F.debug().selected === null && F.debug().visibleLevels.length === 9 && lvOn() === "全部樓層");
+
+  // click a level on the canvas
+  const pos = F.screenOf("clean"), canvas = $("#heroScene canvas");
+  const pe = (type, x, y) => canvas.dispatchEvent(new win.PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 7, button: 0 }));
+  const r0 = F.debug().radius;
+  try { pe("pointerdown", pos.x, pos.y); pe("pointerup", pos.x, pos.y); } catch (e) { errors.push("pointer: " + e); }
+  await wait();
+  d = F.debug();
+  check("click on a level selects it", d.selected === "clean", d.selected);
+  check("card lists that level's equipment", $("#heroSide").classList.contains("sel") && $("#heroCard h3").textContent === "潔淨室" && doc.querySelectorAll("#heroCard li").length === 11, $("#heroCard").textContent.slice(0, 60));
+  check("camera flies in to the level", d.radius < r0 * .5, r0 + " -> " + d.radius);
+  check("focused level shown alone", d.visibleLevels.join() === "clean", d.visibleLevels.join());
+
+  // click equipment in the model, in the list and on its label
+  const pressed = () => [...doc.querySelectorAll("#heroCard [aria-pressed=true]")].map(e => e.dataset.eq).join();
+  const hit = eq => { const p = F.screenOf("clean", eq); pe("pointerdown", p.x, p.y); pe("pointerup", p.x, p.y); };
+  hit("diff"); await wait(); d = F.debug();
+  check("click a machine in 3D: its category is selected and framed", d.eq === "diff" && d.zones === 2 && pressed() === "diff", d.eq + " zones " + d.zones + " list " + pressed());
+  check("selected item explains what the machine does", $("#heroCard [aria-pressed=true] .use") !== null);
+  hit("diff"); await wait(); d = F.debug();
+  check("click it again: selection off, level stays", d.eq === null && d.selected === "clean" && d.zones === 0, d.eq + " " + d.selected);
+  for (const key of ["euv", "etch", "met"]) { $(`#heroCard [data-eq="${key}"]`).click(); await wait(); d = F.debug(); check("list item " + key + " frames its area", d.eq === key && d.zones >= 1 && pressed() === key, d.eq + " zones " + d.zones); }
+  const chips = [...doc.querySelectorAll(".f3-eq")].filter(e => e.style.display !== "none");
+  check("labels of all 10 categories + coils shown on the focused level", chips.length === 11, chips.map(e => e.textContent).join(" | "));
+  chips.find(e => e.textContent.includes("薄膜")).click(); await wait();
+  check("click a label: frames that category", F.debug().eq === "film" && $(".f3-eq.on").textContent.includes("薄膜"), F.debug().eq);
+  canvas.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); await wait();
+  check("Esc clears the machine, keeps the level", F.debug().eq === null && F.debug().selected === "clean");
+  $("#heroCard .close").click(); await wait();
+  d = F.debug();
+  check("返回 clears selection and returns to the overview", d.selected === null && !$("#heroSide").classList.contains("sel") && d.radius > r0 * .9, d.selected + " " + d.radius);
+
+  // every other level: each kind of equipment can be selected
+  for (const [lv, keys] of Object.entries({ usub: ["hx"], csub: ["pump", "abate"], plenum: ["ffu"], mech: ["mau"], roof: ["scrub"], cub: ["chLow", "chMed"], cubpump: ["chwp", "cwp"], cubroof: ["tower"] })) {
+    [...doc.querySelectorAll(".f3-level")][F.debug().levels.indexOf(lv)].click(); await wait(); const bad = [];
+    for (const k of keys) { const b = $(`#heroCard [data-eq="${k}"]`); if (!b) { bad.push(k + " missing"); continue; } b.click(); await wait(); const g = F.debug(); if (g.eq !== k || g.selected !== lv || !g.zones) bad.push(k + " " + JSON.stringify([g.selected, g.eq, g.zones])); }
+    check("level " + lv + ": " + keys.join(", ") + " selectable", !bad.length, bad.join("; ")); $("#heroCard .close").click(); await wait();
+  }
+
+  // slider
+  const slider = $("#hsSlider"); slider.value = 40; slider.dispatchEvent(new win.Event("input", { bubbles: true })); await wait();
+  check("slider sets explode amount", Math.abs(F.debug().explode - .4) < 1e-6, F.debug().explode);
+
+  // cut view
+  btn("cut").click(); await wait();
+  d = F.debug();
+  check("cut view", d.mode === "cut" && Math.abs(d.cut - 1) < 1e-6 && d.explode < 1e-6 && $("#hsSliderLabel").textContent === "剖面位置", d.mode + " cut=" + d.cut + " ex=" + d.explode);
+  { const c = d.cutLabels, off = c.filter(q => Math.abs(q.y - q.mid) > 1 || q.y < q.top || q.y > q.bottom); check("cut view: every label sits at the middle of its own storey", c.length === 6 && !off.length && [...doc.querySelectorAll(".f3-level")].filter(e => e.style.display !== "none").map(e => e.innerText.trim()).join("|") === "UTILITY SUBFAB|CLEAN SUBFAB|潔淨室|天花板夾層|管線層|屋頂", JSON.stringify(c.map(q => [q.id, Math.round(q.y), Math.round(q.top), Math.round(q.bottom)]))); }
+  slider.value = 20; slider.dispatchEvent(new win.Event("input", { bubbles: true })); await wait();
+  check("slider moves the cut plane", Math.abs(F.cutPos - .2) < 1e-6, F.cutPos);
+  check("cut view keeps the surroundings", F.debug().envVisible === true);
+
+  // drag rotates, wheel zooms
+  btn("fab").click(); await wait();
+  const before = F.debug().radius;
+  canvas.dispatchEvent(new win.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -400 })); await wait();
+  check("wheel zooms in", F.debug().radius < before, before + " -> " + F.debug().radius);
+  check("stats visible again in exterior view", !$("#heroSide").classList.contains("hide-stats"));
+
+  // scope + parameters reach the 3D model
+  doc.querySelector('[data-scope-btn="campus"]').click(); await wait();
+  btn("explode").click(); await wait();
+  check("campus scope: labels x5, model still one building", levelLabels().some(t => t.includes("製程機台 2,820 台")) && F.debug().ffuDrawn === 19056, levelLabels().join(" | "));
+  doc.querySelector('[data-scope-btn="phase"]').click(); await wait();
+  const set = async (id, v) => { const i = $("#in-" + id); i.value = v; i.dispatchEvent(new win.Event("change", { bubbles: true })); await wait(); return F.debug(); };
+  const M = win.FabModel, last = () => win.FabUI.last;
+
+  await scopeTo("campus");
+  // capacity sweep: never overlap, and everything drawn one to one
+  const rows = [], badGap = [], badCount = [];
+  for (let v = 5000; v <= 40000; v += 2500) {
+    d = await set("wspm", v); const pl = M.layoutPlan(v * 2.8), m = last();
+    rows.push(v / 1000 + "k:" + pl.storeys + "F gap" + d.minGap.toFixed(0));
+    if (!(d.minGap >= 11.5)) badGap.push(v + " " + d.minGap);
+    if (d.ffuDrawn !== m.ffu.count || d.toolsDrawn !== m.tools.count || d.pumpsDrawn !== m.aux.dryPumps || Math.abs(pl.floors.reduce((s, f) => s + f.area, 0) - v * 2.8) > 1) badCount.push([v, d.ffuDrawn, m.ffu.count, d.toolsDrawn, m.tools.count, d.pumpsDrawn, m.aux.dryPumps].join(" "));
+  }
+  check("capacity 5k to 40k: clear distance between fabs stays >= 11.5 m", !badGap.length, badGap.join("; ") || rows.join(", "));
+  check("capacity 5k to 40k: machines, FFU, pumps drawn equal the model", !badCount.length, badCount.join("; "));
+  d = await set("wspm", 30000);
+  check("30,000: second cleanroom storey added", d.dims.storeys === 2 && d.levels.includes("clean2") && d.levels.length === 12 && $("#hsSub").textContent.includes("兩層"), d.levels.join());
+  btn("explode").click(); await wait(); F.select("clean2", "etch"); F.renderNow();
+  check("two storeys: three more level buttons", doc.querySelectorAll("#hsLevels button").length === 13 && lvBtn("clean2") !== null);
+  check("upper cleanroom machines selectable", F.debug().eq === "etch" && F.debug().zones === 2);
+  F.select(null); d = await set("areaPerWafer", 3.5);
+  check("site limit: 3.5 m2 per wafer caps one phase at 32,000", (await set("wspm", 40000), win.FabUI.state.wspm === 32000) && $("#planNote").textContent.includes("32,000") && F.debug().minGap >= 11.5, win.FabUI.state.wspm + " " + $("#planNote").textContent);
+  $("#resetAll").click(); await wait();
+
+  // number of phases = number of buildings
+  btn("site").click(); await wait(); await scopeTo("phase"); d = await set("phases", 4);
+  check("changing phases in single-phase scope switches to the campus", win.FabUI.view.scope === "campus" && d.buildings.length === 4 && d.mode === "site", win.FabUI.view.scope + " " + d.buildings);
+  const ph = [];
+  for (let k = 1; k <= 5; k++) { d = await set("phases", k); ph.push(d.buildings.join("")); if (d.buildings.length !== k || doc.querySelectorAll(".f3-ghost").length !== 5 - k) ph.push("BAD"); }
+  check("phases 1 to 5: that many fabs built, the rest shown as reserved plots", !ph.includes("BAD") && ph.length === 5, ph.join(" "));
+  await set("phases", 6); check("phases limited to the five plots", win.FabUI.state.phases === 5, win.FabUI.state.phases);
+  $("#resetAll").click(); await wait();
+  check("reset: back to 19,056 FFU", F.debug().ffuDrawn === 19056, F.debug().ffuDrawn);
+
+  check("no script errors", errors.length === 0, errors.join("; "));
+  const failed = results.filter(r => !r.ok);
+  document.getElementById("result").textContent = JSON.stringify({ total: results.length, failed: failed.length, results }, null, 1);
+}
+document.getElementById("f").addEventListener("load", () => run().catch(e => {
+  document.getElementById("result").textContent = JSON.stringify({ crashed: String(e && e.stack || e), results }, null, 1);
+}));
+</script>
+</body>
+</html>

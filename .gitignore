@@ -16,6 +16,10 @@ data/raw/*
 !data/raw/.gitkeep
 .ipynb_checkpoints/
 
+# presentation files (kept locally / on Canva)
+*.ppt
+*.pptx
+
 # secrets
 .env
 

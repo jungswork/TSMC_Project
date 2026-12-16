@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楠梓 2 奈米廠：廠房規模與空調機組試算</title>
+<style>
+  /* ---------- 色彩與字級：全部走角色變數，亮暗兩套 ---------- */
+  :root { color-scheme: light dark; }
+  .viz-root {
+    --page: #f9f9f9; --surface-1: #ffffff; --surface-2: #f3f3f3;
+    --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --accent: #257de0; --accent-strong: #1b64be; --accent-wash: #cce3fd;
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+    --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+    --status-good: #0aac23; --status-warning: #fbb315; --status-serious: #f18a59; --status-critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      --page: #0b0b0b; --surface-1: #191919; --surface-2: #242424;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --accent: #338ced; --accent-strong: #6aabf1; --accent-wash: #0e3d7e;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+      --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    --page: #0b0b0b; --surface-1: #191919; --surface-2: #242424;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --accent: #338ced; --accent-strong: #6aabf1; --accent-wash: #0e3d7e;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--topbar-h, 72px) + 16px); }
+  body {
+    margin: 0; background: var(--page); color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    font-size: 15px; line-height: 1.6;
+  }
+  h1, h2, h3, p { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- 頂列：標題與全頁設定 ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;
+    padding: 12px 24px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  }
+  .topbar-title { margin-right: auto; }
+  .topbar-title h1 { font-size: 19px; font-weight: 600; line-height: 1.35; }
+  .topbar-title p { font-size: 12.5px; color: var(--text-secondary); }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+  .seg { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .seg legend { float: left; padding: 0; margin-right: 8px; font-size: 12.5px; color: var(--text-secondary); line-height: 30px; }
+  .seg-opts { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+  .seg-opts label { position: relative; cursor: pointer; }
+  .seg-opts input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg-opts span { display: block; padding: 4px 12px; font-size: 13.5px; line-height: 20px; white-space: nowrap; }
+  .seg-opts label + label span { border-left: 1px solid var(--border); }
+  .seg-opts input:checked + span { background: var(--accent-wash); font-weight: 600; }
+  .seg-opts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .btn {
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-1); cursor: pointer; font-size: 13.5px; line-height: 20px;
+  }
+  .btn:hover { background: var(--surface-2); }
+
+  /* ---------- 版面：左敘事、右假設面板 ---------- */
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px;
+    max-width: 1680px; margin: 0 auto; padding: 24px;
+  }
+  body.panel-hidden .layout { grid-template-columns: minmax(0, 1fr); }
+  body.panel-hidden .panel { display: none; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; min-width: 0; }
+  .notice { font-size: 14px; color: var(--text-secondary); max-width: 72em; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; }
+  .sec-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .sec-no {
+    flex: none; width: 24px; height: 24px; border-radius: 50%; align-self: center;
+    display: inline-grid; place-items: center; font-size: 13px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border);
+  }
+  .sec-head h2 { font-size: 18px; font-weight: 600; }
+  .sec-scope { font-size: 13px; color: var(--text-secondary); }
+
+  /* ---------- 來源標籤：文字本身說明來源，不靠顏色 ---------- */
+  .badge {
+    display: inline-block; padding: 0 7px; border: 1px solid var(--border); border-radius: 999px;
+    font-size: 11.5px; line-height: 18px; color: var(--text-secondary); background: var(--surface-2); white-space: nowrap;
+  }
+  .badge-assume { border-style: dashed; border-color: var(--axis); background: transparent; }
+
+  /* ---------- 1 設計目標 ---------- */
+  .target-grid { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .hero-label { font-size: 13px; color: var(--text-secondary); }
+  .hero-value { font-size: 64px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; }
+  .hero-unit { font-size: 18px; font-weight: 500; color: var(--text-secondary); margin-left: 8px; letter-spacing: 0; }
+  .hero-sub { margin-top: 6px; font-size: 14px; color: var(--text-secondary); }
+  .anchors { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--grid); font-size: 14px; }
+  .anchors dt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .anchors dd { margin: 0; display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .anchors dd span:last-child { font-weight: 600; white-space: nowrap; }
+  .anchors-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+  .tbl td:nth-child(2) { width: 44%; }
+  .tbl td:nth-child(3) { width: 34%; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tbl th, .tbl td { text-align: left; vertical-align: top; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--grid); }
+  .tbl thead th { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); border-bottom-color: var(--axis); }
+  .tbl tbody th { font-weight: 600; white-space: nowrap; }
+  .tbl tbody tr:last-child th, .tbl tbody tr:last-child td { border-bottom: 0; }
+  .tbl .src { color: var(--text-secondary); font-size: 13px; }
+  .tbl .src .badge { margin-right: 6px; }
+
+  /* ---------- 2 關鍵數字 ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 12px; min-width: 0; }
+  .tile-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+  .tile-value { margin-top: 2px; font-size: 30px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+  .tile-unit { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 5px; }
+  .tile-sub { margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+
+  .pending { border-style: dashed; background: transparent; color: var(--text-secondary); font-size: 14px; }
+  .pending h2 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+  .pending ol { margin: 0; padding-left: 1.4em; }
+
+  /* ---------- 假設面板 ---------- */
+  .panel {
+    position: sticky; top: calc(var(--topbar-h, 72px) + 16px); align-self: start;
+    max-height: calc(100vh - var(--topbar-h, 72px) - 32px); overflow: auto;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .panel-head {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  }
+  .panel-head h2 { font-size: 16px; font-weight: 600; margin-right: auto; }
+  .panel-head .count { font-size: 12.5px; color: var(--text-secondary); }
+  .panel-intro { padding: 10px 16px 4px; font-size: 12.5px; color: var(--text-secondary); }
+  .panel details { border-bottom: 1px solid var(--grid); }
+  .panel details:last-child { border-bottom: 0; }
+  .panel summary { display: flex; align-items: center; gap: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; }
+  .panel summary::-webkit-details-marker { display: none; }
+  .panel summary::before { content: "▸"; font-size: 11px; color: var(--text-secondary); width: 10px; }
+  .panel details[open] > summary::before { content: "▾"; }
+  .panel summary .gcount { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+  .group-body { padding: 0 16px 12px; display: grid; gap: 12px; }
+  .prow-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; }
+  .prow-head label { font-weight: 500; }
+  .prow-ctl { display: grid; grid-template-columns: minmax(0, 1fr) 92px auto; align-items: center; gap: 8px; margin-top: 2px; }
+  .prow-ctl input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+  .prow-ctl input[type="number"], .tooltbl input {
+    width: 100%; padding: 3px 6px; border: 1px solid var(--axis); border-radius: 6px;
+    background: var(--surface-1); font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .prow-ctl .unit { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; min-width: 3.2em; }
+  .prow-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .prow-check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .pnote { font-size: 12px; line-height: 1.5; color: var(--text-secondary); margin-top: 2px; }
+  .prow .revert { display: none; margin-left: auto; padding: 0 6px; border: 0; background: none; color: var(--accent-strong); font-size: 12px; cursor: pointer; text-decoration: underline; }
+  .prow.changed .revert { display: inline; }
+  .prow.changed input[type="number"], .tooltbl input.changed { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tooltbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .tooltbl th, .tooltbl td { padding: 3px 3px; text-align: right; }
+  .tooltbl thead th { font-weight: 500; color: var(--text-secondary); font-size: 11.5px; line-height: 1.3; vertical-align: bottom; }
+  .tooltbl th:first-child { text-align: left; font-weight: 500; white-space: nowrap; padding-left: 0; }
+  .tooltbl td { width: 58px; }
+  /* 表格內的欄位很窄，隱藏上下微調鈕，四位數才不會被切掉 */
+  .tooltbl input { padding: 3px 5px; -moz-appearance: textfield; appearance: textfield; }
+  .tooltbl input::-webkit-outer-spin-button, .tooltbl input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .tooltbl .na { color: var(--text-secondary); text-align: center; }
+
+  /* ---------- 簡報主畫面：深色場景，配色固定，不隨頁面亮暗切換 ---------- */
+  .hero-stage {
+    --hs-ink: #f2f6fb; --hs-ink2: #9db0c9; --hs-line: #6f86a6; --hs-hi: #ffd45a;
+    --hs-air: #5aa9ff; --hs-chw: #1fc2aa; --hs-cw: #ff8f45;
+    position: relative; overflow: hidden; border-radius: 16px; color: var(--hs-ink);
+    background: radial-gradient(120% 95% at 72% 0%, #20365c 0%, #12203a 40%, #070c18 100%);
+    display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 2px; padding: 20px 28px 10px;
+    height: calc(100vh - var(--topbar-h, 72px) - 40px); min-height: 620px; max-height: 1080px;
+  }
+  .hs-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; }
+  .hs-kicker { font-size: 13px; letter-spacing: .08em; color: var(--hs-ink2); }
+  .hs-title { margin-top: 2px; font-size: clamp(28px, 3.5vw, 54px); font-weight: 700; line-height: 1.15; letter-spacing: .01em; }
+  .hs-title b { color: var(--hs-hi); font-weight: 700; }
+  .hs-title i { display: inline-block; width: 1px; height: .72em; margin: 0 .42em; background: var(--hs-line); vertical-align: -.02em; }
+  .hs-sub { margin-top: 4px; font-size: clamp(13px, 1.1vw, 16px); color: var(--hs-ink2); }
+  .hs-scope { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+  .hs-scope button { padding: 7px 16px; border: 0; border-radius: 8px; background: transparent; color: var(--hs-ink2); font-size: 14.5px; cursor: pointer; }
+  .hs-scope button[aria-pressed="true"] { background: var(--hs-hi); color: #1a1405; font-weight: 700; }
+  .hs-scene { position: relative; min-height: 0; }
+  .hs-scene svg { display: block; width: 100%; height: 100%; }
+  /* 右上角：平常是六個大數字；點了樓層就換成那一層的設備清單 */
+  .hs-side { position: absolute; right: 0; top: 0; width: min(29.5%, 460px); height: 100%; pointer-events: none; } .hs-side > * { pointer-events: auto; }
+  .hs-side.sel .hs-stats, .hs-side:not(.sel) .hs-card, .hs-side.hide-stats .hs-stats { display: none; }
+  .hs-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hs-stat { padding: 7px 12px 8px; border-radius: 10px; background: rgba(9, 15, 28, .8); border: 1px solid rgba(255,255,255,.14); min-width: 0; }
+  .hs-stat .l { font-size: 12.5px; color: var(--hs-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hs-stat .v { font-size: clamp(20px, 2vw, 32px); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .hs-stat .v small { font-size: .46em; font-weight: 500; color: var(--hs-ink2); margin-left: 5px; }
+  .hs-stat .s { font-size: 12px; color: var(--hs-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hs-card {
+    padding: 12px 14px; border-radius: 12px; max-height: calc(100% - 60px); overflow: auto;
+    background: rgba(9, 15, 28, .96); border: 1px solid rgba(255, 212, 90, .5); font-size: 13px; line-height: 1.5;
+  }
+  .hs-tools { display: flex; align-items: center; gap: 10px; }
+  .hs-full { padding: 7px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: var(--hs-ink); font-size: 14px; cursor: pointer; }
+  .hs-full:hover { background: rgba(255,255,255,.14); }
+  .hero-stage:fullscreen { height: 100vh; max-height: none; border-radius: 0; padding: 28px 40px 16px; }
+  .hs-card .close { float: right; margin: -2px -4px 0 8px; padding: 2px 8px; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; background: transparent; color: var(--hs-ink2); font-size: 12px; cursor: pointer; }
+  .hs-card h3 { font-size: 16px; font-weight: 700; margin: 0 0 2px; color: var(--hs-hi); }
+  .hs-levels button i { display: inline-block; width: 27px; font-style: normal; font-size: 11.5px; opacity: .72; }
+  .hs-card p.tipline { margin-top: 8px; color: #c9d6e8; font-size: 12px; }
+  .hs-card p { color: var(--hs-ink2); font-size: 12.5px; }
+  .hs-card ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
+  .hs-card li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; }
+  .hs-card li b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hs-card li.pick { margin: 0 -8px; padding: 0; display: block; }
+  .hs-card li.pick button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; width: 100%; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .hs-card li.pick button:hover { background: rgba(255, 255, 255, .08); }
+  .hs-card li.pick button[aria-pressed="true"] { background: rgba(255, 212, 90, .16); border-color: var(--hs-hi); }
+  .hs-card li.pick small.use { color: #ffe7a3; }
+  .hs-card li small { grid-column: 1 / -1; color: var(--hs-ink2); font-size: 12px; }
+  .hs-key { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 8px; color: var(--hs-ink2); font-size: 12px; }
+  .hs-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .hs-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+
+  /* 3D 場景：畫布、疊在上面的標籤、視角按鈕 */
+  [hidden] { display: none !important; }
+  .f3-canvas { display: block; width: 100%; height: 100%; border-radius: 12px; outline: none; cursor: grab; touch-action: none; }
+  .f3-canvas:active { cursor: grabbing; }
+  .f3-canvas:focus-visible { box-shadow: 0 0 0 2px var(--hs-hi); }
+  .f3-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 12px; }
+  .f3-label {
+    position: absolute; left: 0; top: 0; translate: -50% -100%; padding: 1px 9px; border: 0; border-radius: 999px; white-space: nowrap;
+    font: inherit; font-size: 12.5px; line-height: 1.6; color: #fff; background: rgba(10, 16, 28, .62); will-change: transform;
+  }
+  .f3-fab { font-weight: 700; font-size: 14px; padding: 2px 12px; background: #ffd45a; color: #1a1405; box-shadow: 0 3px 10px rgba(10, 20, 40, .35); }
+  .f3-fab::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 16px; background: #ffd45a; }
+  .f3-fab.f3-ghost { font-weight: 500; background: rgba(255, 255, 255, .82); color: #4a5568; box-shadow: none; }
+  .f3-fab.f3-ghost::after { background: rgba(255, 255, 255, .82); }
+  .f3-mark { display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px 1px 7px; font-size: 13px; font-weight: 600; background: rgba(255, 255, 255, .94); color: #1b2638; box-shadow: 0 2px 8px rgba(10, 20, 40, .3); }
+  .f3-mark::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 12px; background: rgba(255, 255, 255, .9); }
+  .f3-mark svg { width: 14px; height: 14px; fill: #4a5a72; } .f3-mark.m-hill svg { fill: #4f7c3e; } .f3-mark.m-road svg { fill: #1f7a4d; } .f3-mark.m-water svg { fill: #2f7fb5; } .f3-mark.m-rail svg { fill: #c65a12; }
+  .f3-mark small { font-size: 11.5px; font-weight: 400; color: #55637a; }
+  .f3-level, .f3-eq { pointer-events: auto; cursor: pointer; }
+  .f3-level:focus-visible, .f3-eq:focus-visible { outline: 2px solid var(--hs-hi); outline-offset: 2px; }
+  .f3-level { translate: -100% -50%; border-radius: 10px; padding: 3px 10px 4px; text-align: right; background: rgba(9, 15, 28, .82); border: 1px solid rgba(255, 255, 255, .2); }
+  /* 剖面：只寫樓層名稱，右端拉一條線到對應的樓層；數量在分層展開與資訊卡看 */
+  .cut .f3-level { display: inline-flex; align-items: baseline; gap: 8px; padding: 1px 9px; border-radius: 6px; white-space: nowrap; }
+  .cut .f3-level small { font-size: 13.5px; line-height: 1.6; letter-spacing: 0; color: #fff; } .cut .f3-level b { display: none; }
+  .cut .f3-level::after { content: ""; position: absolute; left: 100%; top: 50%; width: var(--lead, 14px); height: 1.5px; background: #ffd45a; }
+  .stage .f3-level { translate: -50% 4px; text-align: center; }
+  .f3-level:hover { border-color: var(--hs-hi); }
+  .f3-eq { padding: 2px 10px; background: rgba(13, 24, 44, .86); border: 1px solid rgba(140, 180, 230, .45); transition: opacity .2s, background .2s; }
+  .f3-eq b { margin-left: 6px; color: #fff; font-variant-numeric: tabular-nums; }
+  .f3-eq:hover { border-color: var(--hs-hi); }
+  .f3-eq.on { background: var(--hs-hi); border-color: var(--hs-hi); color: #1a1405; font-weight: 700; z-index: 3; } .f3-eq.on b { color: #1a1405; }
+  .f3-eq.off { opacity: .72; } .f3-eq.off:hover { opacity: 1; }
+  .f3-veil { position: absolute; inset: 0; border-radius: 12px; background: #2b3446; opacity: 0; transition: opacity .38s ease; pointer-events: none; } .f3-veil.on { opacity: 1; transition-duration: .24s; }
+  .f3-tip { position: absolute; left: 0; top: 0; z-index: 4; padding: 3px 10px; border-radius: 8px; background: #fff; color: #14203a; font-size: 13px; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); } .f3-tip b { margin-left: 8px; }
+  .f3-compass { position: absolute; left: 16px; top: 24px; width: 46px; height: 46px; pointer-events: none; }
+  .f3-compass svg { width: 100%; height: 100%; transform: rotate(var(--a, 0deg)); } .f3-compass circle { fill: rgba(9, 15, 28, .6); stroke: rgba(255, 255, 255, .4); } .f3-compass .n { fill: #ff6a5a; } .f3-compass .s { fill: #dfe7f0; }
+  .f3-compass span { position: absolute; left: 50%; top: 50%; font-size: 10px; font-weight: 700; color: #fff; transform: translate(-50%, -50%) rotate(var(--a, 0deg)) translateY(-31px) rotate(calc(var(--a, 0deg) * -1)); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+  .f3-level small { display: block; font-size: 11.5px; line-height: 1.3; color: #9db0c9; letter-spacing: .04em; }
+  .f3-level b { font-size: 15px; line-height: 1.35; }
+  .hs-modes { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .hs-modes .hs-scope { background: rgba(9, 15, 28, .72); }
+  .hs-modes .hs-scope button:not([aria-pressed="true"]) { color: #dbe6f3; }
+  /* 風向切換：放在指北針旁邊 */
+  .hs-wind { position: absolute; left: 92px; top: 14px; padding: 5px 6px 6px; border-radius: 12px; background: rgba(9, 15, 28, .74); border: 1px solid rgba(255, 255, 255, .16); color: #dbe6f3; }
+  .hs-wind div { display: flex; gap: 3px; align-items: center; } .hs-wind span { padding: 0 6px 0 5px; font-size: 12.5px; color: #9db0c9; }
+  .hs-wind button { padding: 3px 11px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .hs-wind button:hover { background: rgba(255, 255, 255, .12); } .hs-wind button:focus-visible { outline: 2px solid var(--hs-hi); }
+  .hs-wind button[aria-pressed="true"] { background: #d9ecff; color: #10305a; font-weight: 700; }
+  .hs-wind p { margin: 3px 6px 0; font-size: 12px; line-height: 1.4; color: #c9d6e8; }
+  /* 分層展開：左側的樓層切換按鈕，由上到下的順序和實際樓層一樣 */
+  .hs-levels { position: absolute; left: 12px; top: 12px; display: grid; gap: 1px; width: 150px; padding: 5px; border-radius: 12px; background: rgba(9, 15, 28, .78); border: 1px solid rgba(255, 255, 255, .16); }
+  .hs-levels button { display: block; width: 100%; padding: 3px 8px; border: 0; border-radius: 7px; background: transparent; color: #dbe6f3; font: inherit; font-size: 13px; line-height: 1.45; text-align: left; white-space: nowrap; cursor: pointer; }
+  .hs-levels button:hover { background: rgba(255, 255, 255, .12); } .hs-levels button:focus-visible { outline: 2px solid var(--hs-hi); outline-offset: -2px; }
+  .hs-levels button[aria-pressed="true"] { background: var(--hs-hi); color: #1a1405; font-weight: 700; }
+  .hs-levels hr { width: calc(100% - 12px); margin: 2px 6px; border: 0; border-top: 1px solid rgba(255, 255, 255, .18); }
+  .hs-slider { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; background: rgba(9, 15, 28, .72); border: 1px solid rgba(255, 255, 255, .14); color: #dbe6f3; font-size: 13.5px; }
+  .hs-slider input { width: 150px; accent-color: var(--hs-hi); margin: 0; }
+  .hs-hint { position: absolute; right: 12px; bottom: 10px; margin: 0; font-size: 11.5px; line-height: 1.5; text-align: right; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .85); pointer-events: none; }
+
+  .hs text { font-family: inherit; fill: var(--hs-ink); }
+  .hs .ground { fill: #0a111f; } .hs .ground-line { stroke: #2b3b56; stroke-width: 1.5; }
+  .hs .slab-f { fill: #8b929d; stroke: #4f5661; stroke-width: .8; }
+  .hs .slab-r { fill: #5f6671; stroke: #474e58; stroke-width: .8; }
+  .hs .wall-ext { fill: #33415a; stroke: #4b5b78; stroke-width: .8; }
+  .hs .clad { stroke: #55678a; stroke-width: .8; fill: none; }
+  .hs .col { stroke: rgba(8, 14, 26, .22); stroke-width: 2.2; fill: none; }
+  .hs .grid-l { stroke: rgba(8, 14, 26, .12); stroke-width: .7; fill: none; }
+  .hs .shadow { fill: #000; opacity: .45; }
+  .hs .floor, .hs .wall-b, .hs .wall-l { stroke: rgba(8, 14, 26, .35); stroke-width: .6; }
+  .hs .lv-usub.floor { fill: #98a3b3; } .hs .lv-usub.wall-b { fill: #77839a; } .hs .lv-usub.wall-l { fill: #667289; }
+  .hs .lv-csub.floor { fill: #b3bcc9; } .hs .lv-csub.wall-b { fill: #95a0b2; } .hs .lv-csub.wall-l { fill: #838fa3; }
+  .hs .lv-clean.floor { fill: #eef2f6; } .hs .lv-clean.wall-b { fill: #d3dbe6; } .hs .lv-clean.wall-l { fill: #bfc9d6; }
+  .hs .k-tool polygon, .hs .k-euv polygon { stroke: rgba(10, 16, 28, .72); }
+  .hs .lv-plenum.floor { fill: #3b4659; } .hs .lv-plenum.wall-b { fill: #2e3748; } .hs .lv-plenum.wall-l { fill: #27303f; }
+  .hs .lv-mech.floor { fill: #a2acba; } .hs .lv-mech.wall-b { fill: #8590a2; } .hs .lv-mech.wall-l { fill: #737e91; }
+  .hs .lv-roof.floor, .hs .lv-cubroof.floor { fill: #4d5a72; }
+  .hs .lv-cub.floor { fill: #9fa9b8; } .hs .lv-cub.wall-b { fill: #7d889b; } .hs .lv-cub.wall-l { fill: #6b768a; }
+  .hs .bx polygon { stroke: rgba(10, 16, 28, .5); stroke-width: .6; stroke-linejoin: round; }
+  .hs .bx .ff { fill: var(--c); }
+  .hs .bx .ft { fill: color-mix(in srgb, var(--c) 66%, white); }
+  .hs .bx .fr { fill: color-mix(in srgb, var(--c) 68%, black); }
+  .hs .bx.sb .ff, .hs .bx.sb .ft, .hs .bx.sb .fr { fill: color-mix(in srgb, var(--c) 20%, #18212f); stroke: var(--c); stroke-width: .9; }
+  .hs .k-tool { --c: #e6ebf2; } .hs .k-euv { --c: #f8fafc; } .hs .k-pump { --c: #56627a; } .hs .k-abate { --c: #8693a8; }
+  .hs .k-air { --c: var(--hs-air); } .hs .k-chw { --c: var(--hs-chw); } .hs .k-cw { --c: var(--hs-cw); }
+  .hs .k-scrub { --c: #9ca8ba; } .hs .k-stack { --c: #c6cfdb; }
+  .hs .d-win { fill: #1b2638; } .hs .d-led { fill: #4ade80; } .hs .d-accent { fill: #2f7fe6; }
+  .hs .d-line { stroke: rgba(13, 21, 36, .6); stroke-width: .7; fill: none; }
+  .hs .ffu { fill: #e6f6ff; stroke: #9dd7ff; stroke-width: .5; }
+  .hs .ffu-glow { fill: #9fd8ff; opacity: .5; }
+  .hs .yl { fill: #ffd23f; opacity: .3; }
+  .hs .truss { stroke: #5a667b; stroke-width: 1.2; fill: none; }
+  .hs .pipe { fill: none; stroke-linecap: round; }
+  .hs .pipe.chw { stroke: var(--hs-chw); } .hs .pipe.cw { stroke: var(--hs-cw); } .hs .pipe.gry { stroke: #56627a; }
+  .hs .rail { stroke: #7b8799; stroke-width: 1.6; } .hs .cart { fill: #2f7fe6; }
+  .hs .person { fill: #ffffff; stroke: #9aa7b8; stroke-width: .5; }
+  .hs .shaft { fill: #9cc8ff; opacity: .16; stroke: #9cc8ff; stroke-opacity: .5; stroke-width: .6; }
+  .hs .flow { fill: none; stroke: var(--hs-air); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 2 9; animation: hs-flow 1.1s linear infinite; }
+  .hs .flow.w { stroke: var(--hs-chw); } .hs .flow.o { stroke: var(--hs-cw); }
+  .hs .plume { fill: #dfe9f5; opacity: 0; animation: hs-plume 3.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .hs .lvl { cursor: pointer; outline: none; }
+  .hs .lvl .frame { fill: transparent; stroke: transparent; stroke-width: 2.6; stroke-linejoin: round; }
+  .hs .lvl:hover .frame, .hs .lvl:focus-visible .frame { stroke: var(--hs-hi); stroke-opacity: .6; }
+  .hs .lvl.sel .frame { stroke: var(--hs-hi); }
+  .hs .lvl.sel .slab-f { fill: #b9a34f; }
+  .hs .bay { font-size: 10.5px; fill: #10192a; text-anchor: middle; font-weight: 600; }
+  .hs .co-line { stroke: var(--hs-line); stroke-width: 1; fill: none; }
+  .hs .co-t { font-size: 13px; fill: var(--hs-ink2); letter-spacing: .05em; }
+  .hs .co-m { font-size: 22px; font-weight: 700; }
+  .hs .co-m .w { font-size: 15px; font-weight: 500; fill: #cfdaea; }
+  .hs .co-m .u { font-size: 14px; font-weight: 500; fill: #cfdaea; }
+  .hs .cap { font-size: 13px; fill: var(--hs-ink2); }
+  .hs.intro .lvl { animation: hs-rise .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 110ms); }
+  .hs.intro .co { animation: hs-fade .6s ease-out both; animation-delay: calc(var(--i) * 110ms + 250ms); }
+  .hs .oht { animation: hs-oht 9s linear infinite alternate; }
+  @keyframes hs-rise { from { opacity: 0; transform: translateY(26px); } }
+  @keyframes hs-fade { from { opacity: 0; } }
+  @keyframes hs-flow { to { stroke-dashoffset: -22; } }
+  @keyframes hs-plume { 0% { opacity: 0; transform: translateY(0) scale(.6); } 22% { opacity: .5; } 100% { opacity: 0; transform: translateY(-44px) scale(1.8); } }
+  @keyframes hs-oht { to { transform: translateX(var(--dx)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .hs .flow, .hs .plume, .hs .oht, .hs.intro .lvl, .hs.intro .co { animation: none; }
+    .hs .plume { opacity: .35; }
+  }
+  .detail-divider { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+  .detail-divider::before, .detail-divider::after { content: ""; flex: 1; border-top: 1px solid var(--grid); }
+
+  /* ---------- 圖表共用 ---------- */
+  .toc { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; }
+  .toc a { color: var(--accent-strong); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .sec-lead { font-size: 14px; color: var(--text-secondary); max-width: 72em; margin: -6px 0 16px; }
+  h3.sub { font-size: 15px; font-weight: 600; margin: 24px 0 8px; }
+  .fig { margin: 0; min-width: 0; }
+  .fig + .fig { margin-top: 22px; }
+  .fig figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
+  .fig-title { font-size: 14.5px; font-weight: 600; }
+  .fig-sub { font-size: 12.5px; color: var(--text-secondary); }
+  .fig svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* 圖在寬螢幕上最多只放大一成多，避免文字被拉得過大 */
+  #fig-scale svg { max-width: 780px; } #fig-tools svg { max-width: 840px; } #fig-elec svg { max-width: 700px; }
+  #fig-section svg { max-width: 1180px; } #fig-sankey svg { max-width: 1140px; }
+  #fig-wb svg { max-width: 680px; } #fig-psy svg { max-width: 480px; }
+  /* 兩張大圖在窄螢幕上不再縮小，改成可左右捲動，文字才看得清楚 */
+  #fig-section .fig-body, #fig-sankey .fig-body { overflow-x: auto; }
+  #fig-section svg, #fig-sankey svg { min-width: 840px; }
+  .fig svg text { font-family: inherit; font-size: 12.5px; fill: var(--text-primary); }
+  .fig svg text.t2 { fill: var(--text-secondary); }
+  .fig svg text.sm { font-size: 11.5px; }
+  .fig svg text.b { font-weight: 600; }
+  .fig svg text.halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+  .fig svg .grid { stroke: var(--grid); stroke-width: 1; }
+  .fig svg .axis { stroke: var(--axis); stroke-width: 1; fill: none; }
+  .fig svg .refline { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+  .fig-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .fig-grid .fig + .fig { margin-top: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 16px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; }
+  .legend i.box { width: 10px; height: 10px; border: 0; border-radius: 2px; background: var(--c); }
+  .legend i.hollow { width: 10px; height: 10px; border: 0; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--c); }
+  .f-s1 { fill: var(--series-1); } .f-s2 { fill: var(--series-2); } .f-s3 { fill: var(--series-3); }
+  .f-mute { fill: var(--axis); } .f-ink2 { fill: var(--text-secondary); }
+  .c-s1 { stroke: var(--series-1); } .c-s2 { stroke: var(--series-2); } .c-s3 { stroke: var(--series-3); }
+  .c-ink2 { stroke: var(--text-secondary); }
+  .hit { outline: none; }
+  .hitbox { fill: transparent; }
+  .hitbox:hover, .hitbox:focus-visible { fill: var(--accent); fill-opacity: 0.09; }
+  .hitbox:focus-visible { stroke: var(--accent); stroke-width: 2; }
+  .tip {
+    position: fixed; z-index: 50; max-width: 320px; padding: 8px 10px; border-radius: 8px;
+    background: var(--surface-1); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+    font-size: 12.5px; line-height: 1.5; pointer-events: none;
+  }
+  .tip-title { font-weight: 600; margin-bottom: 2px; }
+  .tip-row { display: flex; gap: 8px; align-items: baseline; }
+  .tip-v { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tip-l { color: var(--text-secondary); }
+  .tip-note { margin-top: 4px; color: var(--text-secondary); }
+  .tv { margin-top: 10px; font-size: 13px; }
+  .tv > summary { cursor: pointer; color: var(--accent-strong); width: fit-content; }
+  .tv-wrap { overflow-x: auto; margin-top: 6px; }
+  .tv-table { font-size: 13px; width: auto; min-width: 60%; }
+  .tv-table th, .tv-table td { padding: 4px 16px 4px 0; white-space: nowrap; }
+  .tv-table td:nth-child(2), .tv-table td:nth-child(3) { width: auto; }
+  .tv-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 3 規模 ---------- */
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 0; }
+  .facts > div { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
+  .facts dt { font-size: 12.5px; color: var(--text-secondary); }
+  .facts dd { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; }
+  .facts dd small { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 5px; }
+  .facts p { font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--text-secondary); }
+  .fig svg tspan.t2 { fill: var(--text-secondary); }
+  .fig svg tspan.b { font-weight: 600; }
+  .fig svg .pline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .fig svg .satline { fill: none; stroke: var(--axis); stroke-width: 1.5; }
+  .fig svg .dot { stroke: var(--surface-1); stroke-width: 2; }
+  .fig svg .dot-hollow { fill: var(--surface-1); stroke: var(--series-1); stroke-width: 2; }
+  .sq-outline { fill: none; stroke: var(--text-secondary); stroke-width: 1.5; }
+  .sq-floor { fill: var(--surface-2); stroke: var(--axis); stroke-width: 1.5; }
+
+  /* ---------- 4、9 量尺列 ---------- */
+  .meters { display: grid; gap: 12px; }
+  .meter { display: grid; grid-template-columns: 190px minmax(140px, 1fr) 250px; gap: 14px; align-items: center; font-size: 13.5px; }
+  .meter-name { font-weight: 500; }
+  .meter-name small { display: block; font-weight: 400; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+  .meter-track { position: relative; height: 8px; border-radius: 4px; background: var(--accent-wash); }
+  .meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+  .meter-ref { position: absolute; top: -6px; bottom: -6px; border-left: 1.5px dashed var(--text-secondary); }
+  .meter-band { position: absolute; top: -6px; bottom: -6px; border-left: 1.5px dashed var(--text-secondary); border-right: 1.5px dashed var(--text-secondary); }
+  .meter-fig { font-variant-numeric: tabular-nums; line-height: 1.45; }
+  .meter-fig b { font-weight: 600; }
+  .meter-fig small { display: block; color: var(--text-secondary); font-size: 12.5px; }
+  .meter-key { font-size: 12.5px; color: var(--text-secondary); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+  .meter-key i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .meter-key .k-fill { width: 22px; height: 8px; border-radius: 4px; background: var(--accent); }
+  .meter-key .k-ref { width: 0; height: 16px; border-left: 1.5px dashed var(--text-secondary); }
+
+  /* ---------- 5 垂直斷面 ---------- */
+  .dg .wall { fill: none; stroke: var(--text-secondary); stroke-width: 1.5; }
+  .dg .zone { fill: var(--surface-2); stroke: none; }
+  .dg .sep { stroke: var(--axis); stroke-width: 1; fill: none; }
+  .dg .unit { fill: var(--surface-1); stroke: var(--text-secondary); stroke-width: 1.2; }
+  .dg .tool { fill: var(--surface-2); stroke: var(--axis); stroke-width: 1; }
+  .dg .floor { stroke: var(--axis); stroke-width: 6; stroke-dasharray: 14 5; fill: none; }
+  .dg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .dg .ln.thin { stroke-width: 1.5; }
+
+  /* ---------- 6 機組數量 ---------- */
+  .ua-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .ua { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .ua-label { font-size: 13px; color: var(--text-secondary); }
+  .ua-value { font-size: 24px; font-weight: 600; line-height: 1.3; }
+  .ua-value small { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 5px; }
+  .ua-sub { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 8px; }
+  .ua-grid { display: flex; flex-wrap: wrap; gap: 2px; }
+  .ua-grid i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .ua-grid i.sb { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+
+  /* ---------- 7 熱流 ---------- */
+  .sk-link { fill-opacity: 0.42; }
+  .sk-link:hover, .sk-link:focus-visible { fill-opacity: 0.78; }
+  .sk-node { fill: var(--text-primary); fill-opacity: 0.72; }
+
+  /* ---------- 9 方法與來源 ---------- */
+  .methods details { border-top: 1px solid var(--grid); padding: 8px 0; }
+  .methods details:last-child { border-bottom: 1px solid var(--grid); }
+  .methods summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .methods p { font-size: 14px; margin-top: 6px; max-width: 74em; }
+  .methods .formula { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; margin-top: 6px; font-size: 13.5px; }
+  .sources, .limits { font-size: 13.5px; padding-left: 1.3em; margin: 0; max-width: 78em; }
+  .sources li, .limits li { margin: 3px 0; }
+  .sources a { color: var(--accent-strong); }
+
+  /* 列印或轉成 PDF：收起假設面板與頂列的固定定位，展開方法說明由使用者自行決定 */
+  @media print {
+    .topbar { position: static; }
+    .panel, #togglePanel, .tip { display: none !important; }
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 0; }
+    .card, .tile, .ua { break-inside: avoid; }
+  }
+
+  @media (max-width: 1100px) {
+    /* 窄螢幕：主畫面不再鎖定一個螢幕高，大數字改排在剖視圖下方 */
+    .hero-stage { height: auto; min-height: 0; max-height: none; padding: 16px; }
+    .hs-scene { display: grid; gap: 10px; }
+    #heroScene { height: auto !important; aspect-ratio: 1600 / 704; }
+    .hs-side { position: static; width: auto; }
+    .hs-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hs-card { max-height: none; }
+    .fig-grid { grid-template-columns: minmax(0, 1fr); }
+    .meter { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+    .panel { position: static; max-height: none; }
+    .target-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .hero-value { font-size: 52px; }
+  }
+</style>
+</head>
+<body class="viz-root panel-hidden">
+
+<header class="topbar" id="topbar">
+  <div class="topbar-title">
+    <h1>楠梓 2 奈米廠：廠房規模與空調機組試算</h1>
+    <p>Group 2｜General HVAC and Cleanroom System</p>
+  </div>
+  <form class="filters" id="filters" aria-label="全頁設定" onsubmit="return false">
+    <fieldset class="seg">
+      <legend>顯示範圍</legend>
+      <div class="seg-opts">
+        <label><input type="radio" name="scope" value="phase" checked><span>單一期</span></label>
+        <label><input type="radio" name="scope" value="campus"><span id="scopeCampusLabel">全園區</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="seg">
+      <legend>外氣設計點</legend>
+      <div class="seg-opts">
+        <label><input type="radio" name="designPct" value="0.4" checked><span>0.4％</span></label>
+        <label><input type="radio" name="designPct" value="1"><span>1％</span></label>
+        <label><input type="radio" name="designPct" value="2"><span>2％</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="seg">
+      <legend>機台熱量算法</legend>
+      <div class="seg-opts">
+        <label><input type="radio" name="heatMethod" value="density" checked><span>功率密度</span></label>
+        <label><input type="radio" name="heatMethod" value="tools"><span>機台加總</span></label>
+      </div>
+    </fieldset>
+    <button type="button" class="btn" id="togglePanel" aria-controls="panel" aria-expanded="false">顯示假設面板</button>
+  </form>
+</header>
+
+<div class="layout">
+  <main id="main">
+    <section class="hero-stage" id="sec-hero" aria-labelledby="h-hero">
+      <div class="hs-head">
+        <div>
+          <p class="hs-kicker">GROUP 2｜空調與潔淨室系統・高雄楠梓</p>
+          <h2 class="hs-title" id="h-hero">2 奈米<i></i>12 吋晶圓<i></i>月產能 <b id="hsCap"></b> 片</h2>
+          <p class="hs-sub" id="hsSub"></p>
+        </div>
+        <div class="hs-tools">
+          <div class="hs-scope" role="group" aria-label="顯示範圍">
+            <button type="button" data-scope-btn="phase">單一期</button>
+            <button type="button" data-scope-btn="campus" id="hsCampusBtn">全園區</button>
+          </div>
+          <button type="button" class="hs-full" id="hsFull">全螢幕</button>
+        </div>
+      </div>
+      <div class="hs-scene">
+        <div id="heroScene" style="height: 100%; position: relative"></div>
+        <div class="hs-modes" id="hsModes" hidden>
+          <div class="hs-scope" role="group" aria-label="視角">
+            <button type="button" data-view="site" aria-pressed="true">園區全景</button>
+            <button type="button" data-view="fab" aria-pressed="false">FAB 外觀</button>
+            <button type="button" data-view="cut" aria-pressed="false">剖面</button>
+            <button type="button" data-view="explode" aria-pressed="false">分層展開</button>
+          </div>
+          <label class="hs-slider" id="hsSliderWrap" hidden><span id="hsSliderLabel">剖面位置</span><input type="range" id="hsSlider" min="0" max="100" value="50"></label>
+        </div>
+        <div class="hs-wind" id="hsWind" role="group" aria-label="風向" hidden>
+          <div><span>風向</span><button type="button" data-wind="ne" aria-pressed="true">東北風</button><button type="button" data-wind="w" aria-pressed="false">西風</button><button type="button" data-wind="" aria-pressed="false">關閉</button></div>
+          <p id="hsWindNote" aria-live="polite"></p>
+        </div>
+        <div class="hs-levels" id="hsLevels" role="group" aria-label="切換樓層" hidden></div>
+        <p class="hs-hint" id="hsHint" hidden><span id="hsHintText">拖曳旋轉・滾輪縮放・右鍵或 Shift 拖曳平移・點廠房靠近看</span><br>周邊圖資 © OpenStreetMap contributors</p>
+        <aside class="hs-side" id="heroSide">
+          <div class="hs-stats" id="heroStats"></div>
+          <div class="hs-card" id="heroCard" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <p class="detail-divider">以下是詳細試算，備詢用</p>
+    <p class="notice">每個數字都由假設面板裡的參數算出，是換算關係的示例，不是定案的設計值；參數一改，上面的剖視圖與下面所有數字會同步重算。</p>
+    <nav class="toc" aria-label="段落">
+      <a href="#sec-hero">FAB 剖視</a>
+      <a href="#sec-target">1 設計目標</a><a href="#sec-kpi">2 關鍵數字</a><a href="#sec-scale">3 規模</a>
+      <a href="#sec-tools">4 製程機台</a><a href="#sec-section">5 垂直斷面</a><a href="#sec-units">6 機組數量</a>
+      <a href="#sec-heat">7 熱流</a><a href="#sec-climate">8 楠梓外氣</a><a href="#sec-check">9 校核與方法</a>
+    </nav>
+
+    <section class="card" id="sec-target" aria-labelledby="h-target">
+      <div class="sec-head"><span class="sec-no">1</span><h2 id="h-target">設計目標</h2></div>
+      <div class="target-grid">
+        <div class="hero">
+          <div class="hero-label">全園區月產能目標</div>
+          <div class="hero-value"><span id="heroValue"></span><span class="hero-unit">片／月</span></div>
+          <div class="hero-sub" id="heroSub"></div>
+          <dl class="anchors" id="anchors"></dl>
+          <p class="anchors-note">五期合計的用電、用水、面積是新聞轉述的環評數字；第一、二期已對照環評差異分析報告原文。</p>
+        </div>
+        <table class="tbl" id="targetTable">
+          <thead><tr><th scope="col">項目</th><th scope="col">目標值</th><th scope="col">依據</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sec-kpi" aria-labelledby="h-kpi">
+      <div class="sec-head"><span class="sec-no">2</span><h2 id="h-kpi">關鍵數字</h2><span class="sec-scope" id="kpiScope"></span></div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="card" id="sec-scale" aria-labelledby="h-scale">
+      <div class="sec-head"><span class="sec-no">3</span><h2 id="h-scale">規模：從產能到廠房面積</h2><span class="sec-scope" data-scope></span></div>
+      <p class="sec-lead">潔淨室面積由「月產能 × 每片所需面積」決定，總樓地板再由潔淨室所佔的比例反推。樓地板是各樓層合計，所以會大於基地面積。</p>
+      <dl class="facts" id="scaleFacts"></dl>
+      <figure class="fig" id="fig-scale" style="margin-top: 20px">
+        <figcaption><span class="fig-title">面積比較</span><span class="fig-sub">方塊的面積與實際面積成正比</span></figcaption>
+        <div class="fig-body"></div>
+        <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+      </figure>
+    </section>
+
+    <section class="card" id="sec-tools" aria-labelledby="h-tools">
+      <div class="sec-head"><span class="sec-no">4</span><h2 id="h-tools">製程機台：潔淨室裡有多少機台</h2><span class="sec-scope" data-scope></span></div>
+      <p class="sec-lead">每一類機台的台數由「月投片量 × 步驟數 ÷ 單機每月可加工片次」估算。步驟數、產出率與單機用電都沒有公開資料，全部是本組假設，可以直接當成向台積電確認的清單。</p>
+      <figure class="fig" id="fig-tools">
+        <figcaption><span class="fig-title">各類機台的台數與用電</span><span class="fig-sub">用電為台數 × 單機用電，含附屬設備</span></figcaption>
+        <div class="fig-body"></div>
+        <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+      </figure>
+      <figure class="fig" id="fig-toolpower">
+        <figcaption><span class="fig-title">機台用電：兩種算法的差距</span><span class="fig-sub">空調負荷預設採用功率密度法，取保守側</span></figcaption>
+        <div class="fig-body"></div>
+      </figure>
+    </section>
+
+    <section class="card" id="sec-section" aria-labelledby="h-section">
+      <div class="sec-head"><span class="sec-no">5</span><h2 id="h-section">FAB 垂直斷面：機組在哪一層</h2><span class="sec-scope" data-scope></span></div>
+      <p class="sec-lead">外氣由 MAU 處理後送進天花板夾層，和循環風混合，經 FFU 向下吹過潔淨室，穿過高架地板，再由回風道經乾盤管降溫後回到夾層。冰水由廠務棟的冰水主機供應，熱量最後由冷卻水塔排到大氣。滑鼠移到各區可以看該區的數字。</p>
+      <figure class="fig" id="fig-section">
+        <figcaption><span class="fig-title">機組配置與流向</span><span class="fig-sub">示意圖，不依比例；管線只畫供應方向</span></figcaption>
+        <div class="legend">
+          <span><i style="--c: var(--series-1)"></i>空氣</span>
+          <span><i style="--c: var(--series-3)"></i>冰水與製程冷卻水</span>
+          <span><i style="--c: var(--series-2)"></i>冷卻水與排熱</span>
+          <span><i style="--c: var(--text-secondary)"></i>製程排氣</span>
+        </div>
+        <div class="fig-body dg"></div>
+        <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+      </figure>
+    </section>
+
+    <section class="card" id="sec-units" aria-labelledby="h-units">
+      <div class="sec-head"><span class="sec-no">6</span><h2 id="h-units">機組數量</h2><span class="sec-scope" data-scope></span></div>
+      <p class="sec-lead">台數 ＝ 總需求 ÷ 單機容量，無條件進位後再加備援。單機容量是假設值，換一種機型台數就會跟著變，所以這裡要看的是量級與備援比例。</p>
+      <figure class="fig" id="fig-units">
+        <div class="legend">
+          <span><i class="box" style="--c: var(--text-secondary)"></i>運轉</span>
+          <span><i class="hollow" style="--c: var(--text-secondary)"></i>備援</span>
+        </div>
+        <div class="fig-body ua-cards"></div>
+        <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+      </figure>
+    </section>
+
+    <section class="card" id="sec-heat" aria-labelledby="h-heat">
+      <div class="sec-head"><span class="sec-no">7</span><h2 id="h-heat">熱流：熱從哪裡來、怎麼排出去</h2><span class="sec-scope" data-scope></span></div>
+      <p class="sec-lead">帶的寬度與熱量成正比。熱源先被空氣或製程冷卻水帶走，交給冰水，冰水主機再把這些熱連同壓縮機自己的耗電一起交給冷卻水，最後由冷卻水塔蒸發散到大氣。</p>
+      <figure class="fig" id="fig-sankey">
+        <figcaption><span class="fig-title">設計尖峰的熱量去向</span><span class="fig-sub">單位 MW</span></figcaption>
+        <div class="legend">
+          <span><i class="box" style="--c: var(--series-1)"></i>由空氣帶走</span>
+          <span><i class="box" style="--c: var(--series-3)"></i>冰水與製程冷卻水</span>
+          <span><i class="box" style="--c: var(--series-2)"></i>冷卻水</span>
+          <span><i class="box" style="--c: var(--text-secondary)"></i>電力與製程排氣</span>
+        </div>
+        <div class="fig-body"></div>
+        <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+      </figure>
+    </section>
+
+    <section class="card" id="sec-climate" aria-labelledby="h-climate">
+      <div class="sec-head"><span class="sec-no">8</span><h2 id="h-climate">楠梓外氣怎麼影響機組</h2></div>
+      <p class="sec-lead">外氣的焓決定 MAU 的冷卻除濕負荷，外氣的濕球溫度決定冷卻水能降到幾度。以下數字直接取自本專案的氣候分析（氣象署高雄站，2022–2025）。</p>
+      <div class="tiles" id="climateTiles"></div>
+      <div class="fig-grid" style="margin-top: 22px">
+        <figure class="fig" id="fig-wb">
+          <figcaption><span class="fig-title">外氣濕球溫度的年小時分布</span><span class="fig-sub">每 1℃ 一格</span></figcaption>
+          <div class="legend">
+            <span><i class="box" style="--c: var(--series-1)"></i>可預冷冰水回水的時段</span>
+            <span><i class="box" style="--c: var(--axis)"></i>其餘時段</span>
+          </div>
+          <div class="fig-body"></div>
+          <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+        </figure>
+        <figure class="fig" id="fig-psy">
+          <figcaption><span class="fig-title">MAU 的空氣處理路徑</span><span class="fig-sub">焓濕圖；直線為示意</span></figcaption>
+          <div class="fig-body"></div>
+          <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+        </figure>
+      </div>
+    </section>
+
+    <section class="card" id="sec-check" aria-labelledby="h-check">
+      <div class="sec-head"><span class="sec-no">9</span><h2 id="h-check">校核與方法</h2><span class="sec-scope" data-scope></span></div>
+      <p class="sec-lead">模型算出的結果和公開數據並排，差距照實顯示，不調整到剛好吻合。差距大的項目代表假設需要再確認，或是有系統沒有納入計算。</p>
+      <figure class="fig" id="fig-checks">
+        <figcaption><span class="fig-title">模型對照公開數據</span><span class="fig-sub">每一列各自對照自己的參考值</span></figcaption>
+        <div class="fig-body"></div>
+        <div class="meter-key"><span><i class="k-fill"></i>模型結果</span><span><i class="k-ref"></i>參考值，兩條虛線之間是參考範圍</span></div>
+      </figure>
+      <figure class="fig" id="fig-elec">
+        <figcaption><span class="fig-title">有建模的用電組成</span><span class="fig-sub">單位 MW；壓縮空氣、純水、製程排氣、氣體、廢水系統沒有納入</span></figcaption>
+        <div class="fig-body"></div>
+        <details class="tv"><summary>數據表</summary><div class="tv-body"></div></details>
+      </figure>
+
+      <h3 class="sub">計算方法</h3>
+      <div class="methods">
+        <details>
+          <summary>潔淨室與樓地板</summary>
+          <p class="formula">潔淨室面積 ＝ 單期月產能 × 每片所需潔淨室面積；總樓地板 ＝ 潔淨室面積 ÷ 潔淨室佔比</p>
+          <p>台積電公布的是 Fab 22 第一至五期潔淨室合計 28 萬 m²，沒有公布各期產能，所以用 10 萬片反推每片 2.8 m²，再均分成每期 2 萬片、5.6 萬 m²。這個值和 Fab 18 每期 5.8 萬 m² 接近，量級可信；但「每期產能相同」是假設。</p>
+        </details>
+        <details>
+          <summary>製程機台</summary>
+          <p class="formula">台數 ＝ 月投片量 × 步驟數 × 抽樣比例 ÷（每小時產出 × 720 小時 × 稼動率），無條件進位</p>
+          <p>一片晶圓要經過上千道步驟，每一類機台每個月能處理的片次有限，把需求片次除以單機能力就是台數。這個算法的好處是每個參數都有物理意義，可以逐項向台積電確認；缺點是它假設機台沒有專用、排隊與備機，實際台數通常更多。機台用電加總只有功率密度法的一半左右，原因就在這裡，所以空調負荷預設不用這個結果。</p>
+        </details>
+        <details>
+          <summary>機台熱量與去向</summary>
+          <p class="formula">機台用電 ＝ 用電密度 × 潔淨室面積；再分成散到室內空氣、由製程冷卻水帶走、隨製程排氣離開三部分</p>
+          <p>機台用掉的電最後幾乎都變成熱。用電密度的預設值由環評單期用電乘上文獻的機台占比再除以潔淨室面積得到；環評值是推估上限，因此這是保守側的估計。三個去向的比例沒有公開來源，是本組假設。</p>
+        </details>
+        <details>
+          <summary>FFU 與乾盤管</summary>
+          <p class="formula">FFU 台數 ＝ 潔淨室面積 × 覆蓋率 ÷ 單台面積；循環風量 ＝ 濾網面積 × 面風速；乾盤管負荷 ＝ 機台散到室內的熱 ＋ FFU 風機熱 ＋ 照明</p>
+          <p>乾盤管只處理顯熱，所以用中溫冰水，盤管表面溫度高於室內露點就不會結露。循環風過盤管的溫升 ＝ 負荷 ÷（空氣密度 × 比熱 × 風量），用來檢查風量是否足以把熱帶走。乾盤管沒有公開的單組容量，預設只給總容量與迎風面積。</p>
+        </details>
+        <details>
+          <summary>外氣空調箱</summary>
+          <p class="formula">外氣量 ＝ 循環風量 × 外氣比例；冷卻除濕負荷 ＝ 乾空氣質量流率 ×（外氣焓 − 離盤管焓）</p>
+          <p>外氣要補足製程排氣並維持正壓，比例沿用簡報潔淨度公式的（1−χ）。外氣焓取本專案算出的楠梓設計焓；離盤管的狀態取室內露點的飽和空氣，因為要把含濕量降到室內的水準，盤管出口必須冷到這個溫度。設預冷盤管時，外氣先用 18℃ 冰水回水降到預冷溫度，這一段負荷由中溫冰水主機承擔，其餘才由低溫冰水主機處理。</p>
+        </details>
+        <details>
+          <summary>冰水主機</summary>
+          <p class="formula">低溫系統負荷 ＝ MAU 除濕段；中溫系統負荷 ＝ 乾盤管 ＋ 製程冷卻水 ＋ MAU 預冷段；台數 ＝ 負荷 ÷ 單台容量，進位後加備援</p>
+          <p>分成兩種溫度是因為冰水溫度越高，壓縮機的壓縮比越小、效率越好。只有除濕需要 5℃ 冰水，其餘用 12℃ 就夠，所以大部分負荷落在效率較好的中溫系統。</p>
+        </details>
+        <details>
+          <summary>冷卻水塔與補水</summary>
+          <p class="formula">排熱量 ＝ 冰水負荷 ＋ 壓縮機耗電；格數 ＝ 排熱量 ÷ 單格排熱量；補水 ＝ 蒸發 ＋ 排放 ＝ 蒸發 × 濃縮倍數 ÷（濃縮倍數 − 1）</p>
+          <p>冷卻水塔靠水蒸發帶走熱，蒸發量 ＝ 排熱量 ÷ 汽化潛熱。水蒸發後礦物質留在塔裡，必須排掉一部分水來控制濃度，濃縮倍數越高排放越少。冷卻水出水溫度只能逼近外氣濕球，所以等於設計濕球加上趨近溫度。</p>
+        </details>
+        <details>
+          <summary>Free cooling 時數與年平均工況</summary>
+          <p class="formula">可用門檻 ＝ 目標水溫 − 冷卻水塔趨近溫度 − 熱交換器趨近溫度；時數 ＝ 濕球低於門檻的年小時數</p>
+          <p>外氣夠冷時可以用冷卻水塔直接供冷，不開冰水主機。時數由本專案的濕球分布直接累計。年平均工況只把 MAU 負荷改用年平均外氣焓重算，其餘負荷視為不變，用來估計年平均蒸發量並和環評的用水、污水差額比較。</p>
+        </details>
+      </div>
+
+      <h3 class="sub">限制</h3>
+      <ul class="limits">
+        <li>製程機台各類的步驟數、產出率、單機用電是本組假設，沒有公開資料可以逐項比對，只能和文獻的總量比量級。</li>
+        <li>環評的用電是以負載密度法推估的上限，不是設備加總；以它反推的機台用電密度偏保守，實際運轉負荷會比較低。</li>
+        <li>機台熱量散到室內、進製程冷卻水、隨排氣離開的比例沒有來源。</li>
+        <li>沒有納入計算：壓縮空氣、純水、製程排氣處理、氣體、廢水系統的用電與用水，冬季加熱與加濕，以及熱回收。</li>
+        <li>冰水主機、冷卻水塔、MAU 的單機容量是假設，台數會隨單機容量反比變動。</li>
+        <li>單一期的數字由全園區均分而來，台積電沒有公布各期的產能與面積。</li>
+        <li>環評差異分析報告第 3、4 章沒有冷卻水塔、冰水主機的數量，所以機組台數沒有原始資料可以對照。</li>
+        <li>3D 模型：五期廠房與廠務棟的位置、辦公棟輪廓、道路、高鐵、台鐵、捷運、水系與公共建設來自 OpenStreetMap，是真實的；高鐵列車、車輛與樹木是示意；氣流與水氣的方位、相對快慢取自本專案的風向分析，但畫面上的流速放大過，也沒有計算繞流；住宅、商店與其他公司的廠房沒有畫出來。廠房長度依模型算出的潔淨室面積繪製，各層高度依本組取得的建築高層資料，地下室沒有畫；外牆造型與室內配置是示意；公共建設多數沒有高度資料，高度是預設值；半屏山是用四個峰的高程連成的近似造型。</li>
+        <li>廠房外觀：本組參考<a href="https://pr.tsmc.com/chinese/gallery-fabs-outside" target="_blank" rel="noopener">台積電新聞中心的廠房照片</a>設計的示意造型，不是高雄廠的實際外觀；太陽能板、門廳與廣場、化學槽車的專用門與卸料區也是示意，實際動線要依消防與化學品管理規定設計。招牌是依台積電商標手繪的近似圖案，商標權屬台積電，本頁是課程作業，與台積電無關。</li>
+        <li>單棟配置：P1 與 P2 中心相距約 265 m，留 12 m 通道後單棟最長 253 m，一層最多約 5.7 萬 m² 潔淨室。超過時往上疊第二層，最多兩層，所以單期產能有上限。兩層潔淨室是本組為了避免廠房重疊而設的配置，不是台積電公布的設計；廠務棟的平面依圖資，兩層樓、總高 28 m 是示意；設備放不下時會往空地側加長。管橋以封閉廊道連接廠房與廠務棟，位置與斷面也是示意。</li>
+        <li>3D 模型裡每一台設備都是一個模型，數量等於試算結果；排氣洗滌塔、真空泵、尾氣處理、製程冷卻水熱交換器、泵的台數來自沒有公開來源的假設，乾盤管與配電盤只表示位置。</li>
+      </ul>
+
+      <h3 class="sub">資料來源</h3>
+      <ul class="sources">
+        <li>環境部環評書件查詢系統：<a href="https://eiadoc.moenv.gov.tw/public/documentDetail/1130013X" target="_blank" rel="noopener">楠梓產業園區設置計畫環境影響差異分析報告</a>（113.04 定稿本，第 3、4 章）。用電 421,273 kW、用水 43,000 CMD、污水 30,000 CMD、回收率 82％、基地 29.83 公頃。</li>
+        <li>台積電新聞稿（2022-12-29）：<a href="https://pr.tsmc.com/english/news/2986" target="_blank" rel="noopener">Fab 18 每期潔淨室 58,000 m²</a>。</li>
+        <li>自由財經：<a href="https://ec.ltn.com.tw/article/breakingnews/5012249" target="_blank" rel="noopener">Fab 22 第一至五期潔淨室 28 萬 m²</a>。</li>
+        <li>五期合計的用電、用水、面積：<a href="https://money.udn.com/money/story/7307/8587904" target="_blank" rel="noopener">經濟日報</a>、<a href="https://www.cet-taiwan.org/node/4597" target="_blank" rel="noopener">地球公民基金會</a>、<a href="https://technews.tw/2024/06/25/tsmc-kaohsiung-3nm/" target="_blank" rel="noopener">TechNews</a>（新聞轉述環評內容）。</li>
+        <li>Hu &amp; Chuah（2003）：<a href="https://ideas.repec.org/a/eee/energy/v28y2003i8p895-907.html" target="_blank" rel="noopener">Power consumption of semiconductor fabs in Taiwan</a>：2.18 kW/m²、0.434 RT/m²、機台占用電 40.4％。</li>
+        <li>Texas A&amp;M ESL 報告：<a href="https://oaktrust.library.tamu.edu/bitstream/1969.1/4617/4/ESL-HH-04-05-18.pdf" target="_blank" rel="noopener">製程排氣 10～15 L/s·m²</a>。</li>
+        <li>機台數量級：<a href="https://www.construction-physics.com/p/how-to-build-a-20-billion-semiconductor" target="_blank" rel="noopener">Construction Physics</a>（月產 4～5 萬片需 1,000 台以上）；EUV 台數與用電：Tom's Hardware（<a href="https://www.tomshardware.com/tech-industry/rapidus-to-reportedly-install-10-euv-litho-tools-into-its-fab-in-japan" target="_blank" rel="noopener">台數估算</a>、<a href="https://www.tomshardware.com/tech-industry/each-euv-chipmaking-tool-consumes-as-much-power-as-a-small-city-euv-fabs-to-consume-54-000-gigawatts-by-2030-more-than-singapore" target="_blank" rel="noopener">單機約 1,170 kW</a>）。</li>
+        <li>MAU 單台風量與備援：節能案例（<a href="https://top.energypark.org.tw/topfirm/case/Detail/770" target="_blank" rel="noopener">節能標竿網</a>、<a href="https://emis.itri.org.tw/Case/Content?ID=71" target="_blank" rel="noopener">工業節能服務網</a>）。</li>
+        <li>冰水主機單台容量、雙溫系統、冷卻水溫度、備援：<a href="https://www.cky.com.tw/en/insights/semiconductor-fab-hvac" target="_blank" rel="noopener">CKY 工程事務所的技術文章</a>。</li>
+        <li>潔淨室佔樓地板比例：<a href="https://globaltaiwan.org/2026/08/taiwan-macro-city/" target="_blank" rel="noopener">Global Taiwan Institute</a>。</li>
+        <li>課程講義：Cleanroom System、HVAC（2025-10-28）；本組簡報 Group 2 General HVAC and Cleanroom System。</li>
+        <li>冷卻水塔單格容量：<a href="https://spxcooling.com/cooling-towers/marley-nc/" target="_blank" rel="noopener">SPX Marley NC</a>（單格 444～9,623 kW）。</li>
+        <li>3D 周邊環境：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，依 ODbL 授權使用（2026-12-12 取得，範圍約 4.5 × 3.9 公里）。3D 繪圖使用 three.js r149（MIT 授權），已內嵌在本檔案中。</li>
+        <li>本專案的外氣與氣候分析：<code>01_design_inputs_Nanzih.csv</code>、<code>02_design_inputs_Nanzih.csv</code>、<code>02_climate_bin_hours_Nanzih.csv</code>、<code>02_climate_annual_stats_Nanzih.csv</code>。notebook 重跑後，本頁內嵌的數值需要手動更新。</li>
+      </ul>
+    </section>
+  </main>
+
+  <aside class="panel" id="panel" aria-labelledby="h-panel">
+    <div class="panel-head">
+      <h2 id="h-panel">假設面板</h2>
+      <span class="count" id="changedCount"></span>
+      <button type="button" class="btn" id="resetAll">全部還原</button>
+    </div>
+    <p class="panel-intro">每個參數旁的標籤說明預設值的來源。虛線框的「本組假設」沒有公開資料可依據，是待確認的量級估計。</p>
+    <div id="groups"></div>
+  </aside>
+</div>
+
+<noscript><p style="padding:24px">這一頁需要開啟 JavaScript 才能計算與顯示。</p></noscript>
+<pre id="out" hidden></pre>
+
+<script id="model">
+"use strict";
+
+/* ============================================================
+ * 1. 楠梓外氣條件
+ *    取自本 repo data/processed/02_design_inputs_Nanzih.csv、
+ *    02_climate_annual_stats_Nanzih.csv、02_climate_bin_hours_Nanzih.csv
+ *    （氣象署高雄站 467441，2022–2025）。notebook 重跑後需手動更新。
+ * ============================================================ */
+const SITE = {
+  pressure_kPa: 101.1,            // 2022–2025 年平均測站氣壓 1010.9 hPa
+  // 夏季設計點：h 為設計焓、h_mcdb 為該焓對應的同時乾球；wb 為設計濕球；db 為設計乾球
+  cooling: {
+    "0.4": { h: 92.16, h_mcdb: 31.73, wb: 28.41, db: 33.8 },
+    "1":   { h: 90.59, h_mcdb: 31.53, wb: 28.10, db: 33.2 },
+    "2":   { h: 89.24, h_mcdb: 31.10, wb: 27.83, db: 32.8 }
+  },
+  heatingDb: { "99.6": 11.0, "99": 12.4 },
+  meanH: 66.86,                   // 年平均焓 kJ/kg（四年平均）
+  meanWb: 22.21,                  // 年平均濕球 ℃
+  // 濕球 1℃ 區間的年小時數：[區間下限, 年小時數]，區間為 [下限, 下限+1)
+  wbBins: [[6,8.8],[7,9.2],[8,15.5],[9,27.8],[10,58.2],[11,90.5],[12,125.0],[13,180.5],
+           [14,254.8],[15,302.5],[16,351.5],[17,375.8],[18,372.2],[19,379.0],[20,373.0],
+           [21,424.5],[22,506.5],[23,663.8],[24,904.8],[25,1187.2],[26,1219.8],[27,652.2],
+           [28,103.0],[29,4.8],[30,0.5]]
+};
+
+/* ============================================================
+ * 2. 公開資料錨點（只用來校核，不參與計算，除了功率密度的預設值）
+ * ============================================================ */
+const ANCHORS = {
+  campusCleanroomM2: 280000,      // Fab 22 第一至五期合計（台積電公開說法，新聞轉述）
+  campusPhases: 5,
+  fab18PhaseCleanroomM2: 58000,   // 台積電 2022-12-29 新聞稿
+  // 楠梓產業園區（P1、P2）環評差異分析報告 113.04 定稿本，第 3、4 章原文
+  p12: { siteHa: 29.83, industrialHa: 22.80, powerKW: 421273, waterCMD: 43000,
+         wastewaterCMD: 30000, recycleRate: 0.82 },
+  p3: { siteHa: 17.22, powerKW: 210000 },                          // 新聞轉述
+  campus: { siteHa: 90.05, powerKW: 1050000, waterCMD: 107500 },   // 新聞轉述
+  // 單期校核值：P1、P2 兩期合計除以 2
+  phasePowerKW: 210637,
+  phaseWaterCMD: 21500,
+  phaseWastewaterCMD: 15000,
+  phaseLossCMD: 6500,             // 用水減污水，主要是蒸發散失
+  lit: {
+    rtPerM2: 0.434, kwPerM2: 2.18, toolShare: 0.404,   // Hu & Chuah 2003，台灣九座廠平均
+    oaCMHperM2: [37, 55],                              // Texas A&M ESL 報告的製程排氣量
+    toolsPer10k: [200, 250],                           // Construction Physics（成熟製程量級）
+    euvPer10k: [3, 4]                                  // Tom's Hardware 估算
+  }
+};
+
+/* ============================================================
+ * 2b. 單棟廠房的平面配置
+ * 圖資裡 P1 與 P2 的中心相距 265 m，兩棟之間留 12 m 消防與管架通道，所以單棟最長 253 m；寬度固定為圖資的 224.4 m。
+ * 潔淨室面積超過一層放得下的量時，往上疊第二層潔淨室（連同自己的下夾層與天花板夾層），不再往兩側加長，廠房才不會重疊。
+ * 最多兩層，再多就超過基地能容納的規模，由產能上限擋下來。
+ * ============================================================ */
+/* 廠房樓層高度，由使用者提供的建築完成面高層（19.2、26.15、32.6、42.6、51.1 m）換算；19.2 當作 1 樓地面，地下室不做。
+ * 資料沒有註明各層用途；42.6～51.1 使用者說明「好像是給管線走的」，其餘用途是本組依晶圓廠常見的剖面配置。 */
+const ELEV = { f1: 19.2, f2: 26.15, f3: 32.6, f4: 42.6, rf: 51.1, ceiling: 6.2 };      // ceiling：3 樓內潔淨室地板到天花板的高度（示意），其上是天花板夾層
+// 每一層的樓層名稱；兩層潔淨室時往上順推
+function floorNames(storeys) {
+  const t = { usub: "1F" }; for (let i = 0; i < storeys; i++) { const s = i ? String(i + 1) : ""; t["csub" + s] = `${2 + i * 2}F`; t["clean" + s] = t["plenum" + s] = `${3 + i * 2}F`; }
+  t.mech = `${2 + storeys * 2}F`; t.roof = "RF"; return t;
+}
+const PLOT = { wid: 224.4, maxLen: 253, maxStoreys: 2, minUpperLen: 45, maxPhases: 5 };
+PLOT.maxArea = PLOT.maxLen * PLOT.wid * PLOT.maxStoreys;
+function layoutPlan(area) {
+  const one = PLOT.maxLen * PLOT.wid;
+  if (area <= one) {
+    let len = area / PLOT.wid, wid = PLOT.wid;
+    if (len < wid * 0.6) { wid = Math.sqrt(area / 0.6); len = wid * 0.6; }      // 面積很小時長寬一起縮，避免變成細長條
+    return { storeys: 1, len, wid, floors: [{ len, area, share: 1 }], over: false };
+  }
+  const a = Math.min(area, PLOT.maxArea), upper = Math.max(a - one, PLOT.minUpperLen * PLOT.wid), lower = a - upper;
+  return { storeys: 2, len: PLOT.maxLen, wid: PLOT.wid, over: area > PLOT.maxArea,
+           floors: [lower, upper].map(v => ({ len: v / PLOT.wid, area: v, share: v / a })) };
+}
+// 在每片所需面積固定時，單期產能的上限（取到千片）
+const maxWspm = areaPerWafer => Math.floor(PLOT.maxArea / areaPerWafer / 1000 + 1e-9) * 1000;
+// 把總數依樓層的面積比例分開，各層加起來等於總數
+const splitCount = (n, plan) => { if (plan.storeys === 1) return [n]; const up = Math.round(n * plan.floors[1].share); return [n - up, up]; };
+
+/* ============================================================
+ * 3. 預設假設（單一期為設計單元）
+ * ============================================================ */
+const DEFAULTS = {
+  // --- 目標 ---
+  wspm: 20000,              // 單期月產能（片／月）＝ 10 萬片 ÷ 5 期
+  phases: 5,
+  areaPerWafer: 2.8,        // 每月一片所需潔淨室面積 m²（28 萬 m² ÷ 10 萬片）
+  crShareOfFloor: 0.225,    // 潔淨室佔總樓地板面積比例（20～25％）
+  // --- 室內與外氣 ---
+  roomT: 23, roomRH: 45,
+  designPct: "0.4",
+  // --- 製程機台（步驟數法）---
+  hoursPerMonth: 720,
+  tools: [
+    { key: "euv",   group: "微影", name: "EUV 曝光機",       steps: 25,  sampling: 1,    wph: 110, util: 0.80, kW: 1170 },
+    { key: "duv",   group: "微影", name: "DUV 曝光機",       steps: 65,  sampling: 1,    wph: 230, util: 0.85, kW: 150 },
+    { key: "track", group: "微影", name: "塗佈顯影機",       perScanner: 1, kW: 30 },
+    { key: "etch",  group: "蝕刻", name: "乾蝕刻",           steps: 180, sampling: 1,    wph: 50,  util: 0.85, kW: 60 },
+    { key: "film",  group: "薄膜", name: "薄膜沉積",         steps: 220, sampling: 1,    wph: 45,  util: 0.85, kW: 80 },
+    { key: "diff",  group: "擴散", name: "擴散與熱製程",     steps: 60,  sampling: 1,    wph: 40,  util: 0.85, kW: 80 },
+    { key: "imp",   group: "植入", name: "離子植入",         steps: 30,  sampling: 1,    wph: 150, util: 0.85, kW: 100 },
+    { key: "cmp",   group: "CMP",  name: "化學機械研磨",     steps: 45,  sampling: 1,    wph: 40,  util: 0.85, kW: 50 },
+    { key: "wet",   group: "濕式", name: "濕式清洗與濕蝕刻", steps: 200, sampling: 1,    wph: 200, util: 0.85, kW: 60 },
+    { key: "met",   group: "量測", name: "量測檢測",         steps: 300, sampling: 0.25, wph: 20,  util: 0.85, kW: 15 }
+  ],
+  // --- 熱負荷 ---
+  heatMethod: "density",    // "density"：功率密度法；"tools"：機台數加總
+  toolPowerDensity: 1500,   // 機台用電密度 W/m²（21 萬 kW × 40.4％ ÷ 5.6 萬 m²）
+  fracToAir: 0.30,          // 機台熱量散到室內空氣的比例
+  fracToPCW: 0.60,          // 由製程冷卻水帶走的比例；其餘隨製程排氣
+  lightingDensity: 20,      // 照明與雜項 W/m²
+  // --- FFU ---
+  lithoShare: 0.15, covLitho: 1.0, covOther: 0.40,
+  ffuArea: 1.44, ffuVelocity: 0.40, ffuWatt: 200,
+  // --- 乾盤管 DCC ---
+  dccFaceVelocity: 2.5,     // 盤管迎風面風速 m/s
+  dccUnitKW: 0,             // 單組容量；0 表示未指定，不算組數
+  // --- 外氣空調箱 MAU ---
+  oaFraction: 0.22,         // 外氣比例（1−χ）；2026-12 由 8％ 改為 22％，與簡報一致
+  mauUnitCMH: 130000,
+  mauStandbyPer: 5,         // 每幾台運轉機配 1 台備援；0 表示不設備援
+  mauStaticPa: 1200, mauFanEff: 0.65,
+  precoolOn: true, precoolT: 21,   // 預冷盤管（18℃ 冰水回水）出風溫度
+  mauSupplyT: 16,           // 再熱後送風溫度
+  // --- 冰水主機 ---
+  chillerUnitRT: 2000,
+  kWperRT_low: 0.60, kWperRT_med: 0.50,
+  chillerStandby: 1,        // 每個系統的備援台數
+  chwDeltaT: 6, chwPumpHead: 35, pumpEff: 0.75,
+  // --- 冷卻水塔 ---
+  ctApproach: 4, ctRange: 5,
+  ctCellKW: 9600,           // 單格排熱量 kW；大型單格，SPX Marley NC 型錄單格最高 9,623 kW
+  ctStandby: 1,
+  coc: 5,                   // 濃縮倍數
+  cwPumpHead: 25,
+  ctGpmPerHp: 100,          // 講義 HVAC p21：螺旋槳風機至少 100 gpm/hp
+  hxApproach: 1.5,          // free cooling 板式熱交換器趨近溫度
+  // --- 其他設備（只影響各層的台數，不影響空調負荷）---
+  exhaustShareOfOA: 0.75,   // 製程排氣佔外氣量的比例（沿用舊版簡報：8％ 外氣中有 6％ 補償排氣）
+  scrubberUnitCMH: 60000,   // 排氣洗滌塔單台風量
+  dryPumpsPerTool: 5,       // 蝕刻、薄膜、擴散、植入機台每台配幾台真空泵
+  abatementPerTool: 1,      // 蝕刻、薄膜、擴散機台每台配幾台尾氣處理設備
+  pcwHxUnitKW: 3000         // 製程冷卻水熱交換器單組容量
+};
+
+/* ============================================================
+ * 4. 濕空氣性質（溫度 ℃、壓力 kPa、含濕量 kg/kg 乾空氣、焓 kJ/kg 乾空氣）
+ * ============================================================ */
+const PSY = {
+  pws(T) { return 0.61094 * Math.exp(17.625 * T / (T + 243.04)); },           // Magnus 式
+  W(pw, P) { return 0.621945 * pw / (P - pw); },
+  Wsat(T, P) { return PSY.W(PSY.pws(T), P); },
+  h(T, W) { return 1.006 * T + W * (2501 + 1.86 * T); },
+  dewFromPw(pw) { const a = Math.log(pw / 0.61094); return 243.04 * a / (17.625 - a); },
+  dewFromW(W, P) { return PSY.dewFromPw(W * P / (0.621945 + W)); },
+  v(T, W, P) { return 0.287042 * (T + 273.15) * (1 + 1.607858 * W) / P; },    // m³/kg 乾空氣
+  state(T, RH, P) {
+    const pw = RH / 100 * PSY.pws(T);
+    const W = PSY.W(pw, P);
+    return { T, RH, W, h: PSY.h(T, W), dew: PSY.dewFromPw(pw), v: PSY.v(T, W, P) };
+  }
+};
+
+const KW_PER_RT = 3.517;
+const CP_WATER = 4.19;        // kJ/kg·K，講義 HVAC p3
+const HFG = 2430;             // 冷卻水蒸發潛熱 kJ/kg（約 30℃）
+const GPM_PER_LPS = 15.8503;
+const KW_PER_HP = 0.7457;
+
+/* 濕球低於門檻的年小時數（區間內線性內插） */
+function wbHoursBelow(T) {
+  let hours = 0;
+  for (const [lo, h] of SITE.wbBins) {
+    if (T >= lo + 1) hours += h;
+    else if (T > lo) hours += h * (T - lo);
+  }
+  return hours;
+}
+
+/* ============================================================
+ * 5. 主計算：輸入一組假設，輸出單一期的所有結果
+ * ============================================================ */
+function computeModel(p) {
+  const ceil = x => Math.ceil(x - 1e-9);
+  const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
+  const P = SITE.pressure_kPa;
+
+  // --- 5.1 規模 ---
+  const area = p.wspm * p.areaPerWafer;               // 潔淨室面積 m²
+  const floorArea = area / p.crShareOfFloor;          // 總樓地板面積 m²
+
+  // --- 5.2 製程機台：台數 = 月投片 × 步驟數 × 抽樣比 ÷（每小時產出 × 每月小時 × 稼動率）---
+  const stepCalc = t => {
+    const passes = p.wspm * t.steps * t.sampling;             // 每月加工片次
+    const capacity = t.wph * p.hoursPerMonth * t.util;        // 單機每月可加工片次
+    return { passes, capacity, exact: passes / capacity, count: ceil(passes / capacity) };
+  };
+  const scanners = sum(p.tools.filter(t => t.key === "euv" || t.key === "duv"), t => stepCalc(t).count);
+  const toolRows = p.tools.map(t => {
+    if (t.perScanner) {
+      const count = ceil(scanners * t.perScanner);
+      return { key: t.key, group: t.group, name: t.name, passes: null, exact: count, count, unitKW: t.kW, kW: count * t.kW };
+    }
+    const c = stepCalc(t);
+    return { key: t.key, group: t.group, name: t.name, passes: c.passes, exact: c.exact, count: c.count, unitKW: t.kW, kW: c.count * t.kW };
+  });
+  const toolCount = sum(toolRows, r => r.count);
+  const toolKWbyCount = sum(toolRows, r => r.kW);
+  const stepsTotal = sum(p.tools.filter(t => !t.perScanner), t => t.steps);
+
+  // --- 5.3 機台熱量與去向 ---
+  const toolKWbyDensity = p.toolPowerDensity * area / 1000;
+  const toolKW = p.heatMethod === "tools" ? toolKWbyCount : toolKWbyDensity;
+  const fracToExh = Math.max(0, 1 - p.fracToAir - p.fracToPCW);
+  const toolToAir = toolKW * p.fracToAir;
+  const toolToPCW = toolKW * p.fracToPCW;
+  const toolToExh = toolKW * fracToExh;
+
+  // --- 5.4 FFU 與循環風 ---
+  const coverage = p.lithoShare * p.covLitho + (1 - p.lithoShare) * p.covOther;
+  const filterArea = area * coverage;
+  const ffuCount = ceil(filterArea / p.ffuArea);
+  const recircFlow = filterArea * p.ffuVelocity;       // m³/s
+  const ffuKW = ffuCount * p.ffuWatt / 1000;
+  const lightKW = p.lightingDensity * area / 1000;
+
+  // --- 5.5 室內狀態與乾盤管 ---
+  const room = PSY.state(p.roomT, p.roomRH, P);
+  const dccKW = toolToAir + ffuKW + lightKW;           // 室內顯熱
+  const rhoCp = (1.006 + 1.86 * room.W) / room.v;      // kJ/m³·K
+  const recircDeltaT = dccKW / (rhoCp * recircFlow);   // 循環風溫升 K
+  const dccFaceArea = recircFlow / p.dccFaceVelocity;  // 盤管迎風面積 m²
+  const dccUnits = p.dccUnitKW > 0 ? ceil(dccKW / p.dccUnitKW) : null;
+
+  // --- 5.6 外氣空調箱 ---
+  const d = SITE.cooling[p.designPct];
+  const oaW = (d.h - 1.006 * d.h_mcdb) / (2501 + 1.86 * d.h_mcdb);
+  const oa = { T: d.h_mcdb, W: oaW, h: d.h, dew: PSY.dewFromW(oaW, P) };
+  const off = { T: room.dew, W: room.W, h: PSY.h(room.dew, room.W) };   // 離開除濕盤管：室內露點飽和
+  let pre = { T: oa.T, W: oa.W, h: oa.h };                              // 離開預冷盤管
+  if (p.precoolOn) {
+    const T = Math.min(oa.T, Math.max(p.precoolT, off.T));
+    const W = Math.min(oa.W, PSY.Wsat(T, P));
+    pre = { T, W, h: PSY.h(T, W) };
+  }
+  const oaFlow = recircFlow * p.oaFraction;            // m³/s，以室內狀態計
+  const oaCMH = oaFlow * 3600;
+  const mDot = oaFlow / room.v;                        // 乾空氣質量流率 kg/s
+  const mauPrecoolKW = mDot * (oa.h - pre.h);          // 中溫冰水（回水）承擔
+  const mauDeepKW = mDot * (pre.h - off.h);            // 低溫冰水承擔
+  const mauCoolKW = mauPrecoolKW + mauDeepKW;
+  const mauReheatKW = mDot * (1.006 + 1.86 * room.W) * Math.max(0, p.mauSupplyT - off.T);
+  const condensateCMD = mDot * Math.max(0, oa.W - room.W) * 86.4;       // kg/s → m³/日
+  const mauRun = ceil(oaCMH / p.mauUnitCMH);
+  const mauStandby = p.mauStandbyPer > 0 ? ceil(mauRun / p.mauStandbyPer) : 0;
+  const mauFanKW = oaFlow * p.mauStaticPa / p.mauFanEff / 1000;
+  const mauCoolAvgKW = mDot * Math.max(0, SITE.meanH - off.h);          // 年平均外氣焓下的負荷
+
+  // --- 5.7 冰水主機（雙溫系統）---
+  const pcwKW = toolToPCW;
+  const lowKW = mauDeepKW;                             // 低溫 5℃：MAU 除濕
+  const medKW = dccKW + pcwKW + mauPrecoolKW;          // 中溫 12℃：DCC、製程冷卻水、MAU 預冷
+  const chilledKW = lowKW + medKW;
+  const lowRT = lowKW / KW_PER_RT, medRT = medKW / KW_PER_RT;
+  const lowRun = ceil(lowRT / p.chillerUnitRT), medRun = ceil(medRT / p.chillerUnitRT);
+  const chillerKW = lowRT * p.kWperRT_low + medRT * p.kWperRT_med;
+  const chwFlowLow = lowKW / (CP_WATER * p.chwDeltaT);                  // L/s
+  const chwFlowMed = medKW / (CP_WATER * p.chwDeltaT);
+  const chwPumpKW = (chwFlowLow + chwFlowMed) / 1000 * 9.81 * p.chwPumpHead / p.pumpEff;
+
+  // --- 5.8 冷卻水塔 ---
+  const rejectKW = chilledKW + chillerKW;              // 排熱量 = 冷凍負荷 + 壓縮機耗電
+  const cwFlow = rejectKW / (CP_WATER * p.ctRange);    // L/s
+  const ctRun = ceil(rejectKW / p.ctCellKW);
+  const cwSupplyT = d.wb + p.ctApproach;
+  const evapCMD = rejectKW / HFG * 86.4;
+  const blowdownCMD = p.coc > 1 ? evapCMD / (p.coc - 1) : NaN;
+  const makeupCMD = evapCMD + blowdownCMD;
+  const cwPumpKW = cwFlow / 1000 * 9.81 * p.cwPumpHead / p.pumpEff;
+  const ctFanKW = cwFlow * GPM_PER_LPS / p.ctGpmPerHp * KW_PER_HP;
+
+  // --- 5.9 年平均工況（只有 MAU 負荷隨外氣變，其餘視為定值）---
+  const avgChilledKW = dccKW + pcwKW + mauCoolAvgKW;
+  const avgRejectKW = avgChilledKW * (1 + chillerKW / chilledKW);
+  const avgEvapCMD = avgRejectKW / HFG * 86.4;
+
+  // --- 5.10 用電加總（只含有建模的項目）---
+  const elec = {
+    tools: toolKW, chillers: chillerKW, ffu: ffuKW, mauFan: mauFanKW,
+    chwPump: chwPumpKW, cwPump: cwPumpKW, ctFan: ctFanKW, lighting: lightKW
+  };
+  elec.modeled = Object.values(elec).reduce((s, x) => s + x, 0);
+
+  // --- 5.11 free cooling 可用時數 ---
+  const fcMargin = p.ctApproach + p.hxApproach;
+  const freeCooling = {
+    wbLimitMed: 12 - fcMargin, hoursMed: wbHoursBelow(12 - fcMargin),       // 直接供應 12℃ 中溫冰水
+    wbLimitReturn: 18 - fcMargin, hoursReturn: wbHoursBelow(18 - fcMargin), // 預冷 18℃ 冰水回水
+    hoursLectureBaseline: wbHoursBelow(29.4 - p.ctApproach)                 // 冷卻水可達 29.4℃ 的時數
+  };
+
+  // --- 5.12 各層的其他設備：都是「需求 ÷ 單機容量」或「每台機台配幾台」，不回頭影響負荷 ---
+  const countOf = keys => sum(toolRows.filter(r => keys.includes(r.key)), r => r.count);
+  const exhaustCMH = oaCMH * p.exhaustShareOfOA;
+  const chillerUnits = lowRun + medRun + 2 * p.chillerStandby;
+  const aux = {
+    exhaustCMH,
+    scrubbers: ceil(exhaustCMH / p.scrubberUnitCMH),
+    dryPumps: ceil(countOf(["etch", "film", "diff", "imp"]) * p.dryPumpsPerTool),
+    abatement: ceil(countOf(["etch", "film", "diff"]) * p.abatementPerTool),
+    pcwHxRun: ceil(pcwKW / p.pcwHxUnitKW), pcwHxStandby: 1,
+    chwPumps: chillerUnits, cwPumps: chillerUnits       // 每台冰水主機各配一台冰水泵與冷卻水泵
+  };
+
+  return {
+    aux,
+    scale: { area, floorArea, siteHaAnchor: ANCHORS.p12.siteHa / 2 },
+    tools: { rows: toolRows, count: toolCount, per10k: toolCount / (p.wspm / 10000), stepsTotal,
+             kWbyCount: toolKWbyCount, kWbyDensity: toolKWbyDensity },
+    heat: { toolKW, toolToAir, toolToPCW, toolToExh, fracToExh, ffuKW, lightKW },
+    ffu: { coverage, filterArea, count: ffuCount, recircFlow, kW: ffuKW },
+    dcc: { kW: dccKW, RT: dccKW / KW_PER_RT, recircDeltaT, faceArea: dccFaceArea, units: dccUnits },
+    air: { room, oa, pre, off },
+    mau: { oaFlow, oaCMH, oaCMHperM2: oaCMH / area, mDot, precoolKW: mauPrecoolKW, deepKW: mauDeepKW,
+           coolKW: mauCoolKW, coolRT: mauCoolKW / KW_PER_RT, coolAvgKW: mauCoolAvgKW, reheatKW: mauReheatKW,
+           condensateCMD, run: mauRun, standby: mauStandby, total: mauRun + mauStandby, fanKW: mauFanKW },
+    pcw: { kW: pcwKW, RT: pcwKW / KW_PER_RT },
+    chiller: { lowKW, medKW, chilledKW, lowRT, medRT, totalRT: lowRT + medRT,
+               lowRun, medRun, standbyEach: p.chillerStandby,
+               total: lowRun + medRun + 2 * p.chillerStandby, kW: chillerKW,
+               chwFlowLow, chwFlowMed, chwPumpKW },
+    tower: { rejectKW, cwFlow, cwFlowCMH: cwFlow * 3.6, run: ctRun, standby: p.ctStandby, total: ctRun + p.ctStandby,
+             cwSupplyT, cwReturnT: cwSupplyT + p.ctRange, evapCMD, blowdownCMD, makeupCMD,
+             cwPumpKW, fanKW: ctFanKW },
+    avg: { chilledKW: avgChilledKW, rejectKW: avgRejectKW, evapCMD: avgEvapCMD },
+    elec,
+    freeCooling,
+    checks: {
+      rtPerM2: (lowRT + medRT) / area,
+      elecKWperM2: elec.modeled / area,
+      oaCMHperM2: oaCMH / area,
+      toolsPer10k: toolCount / (p.wspm / 10000),
+      toolKWratio: toolKWbyCount / toolKWbyDensity,
+      elecVsAnchor: elec.modeled / ANCHORS.phasePowerKW,
+      makeupVsWater: makeupCMD / ANCHORS.phaseWaterCMD,
+      avgEvapVsLoss: avgEvapCMD / ANCHORS.phaseLossCMD
+    }
+  };
+}
+
+window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, ELEV, floorNames, PLOT, layoutPlan, maxWspm, splitCount };
+</script>
+
+<!-- three.js r149（MIT 授權）、周邊圖資（© OpenStreetMap contributors，ODbL）與 3D 場景程式，建置時嵌入 -->
+<script id="three-lib">/*__THREE_MIN_JS__*/</script>
+<script id="osm-data" type="application/json">/*__OSM_JSON__*/</script>
+<script id="scene3d">/*__SCENE3D_JS__*/</script>
+
+<script id="ui">
+"use strict";
+(function () {
+  const { SITE, ANCHORS, DEFAULTS, PLOT, floorNames, computeModel, layoutPlan, maxWspm, splitCount } = window.FabModel;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const state = clone(DEFAULTS);          // 目前的假設
+  const view = { scope: "campus" };        // 顯示範圍：phase 單一期、campus 全園區
+
+  /* ---------- 小工具 ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else node.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+  // 最多 d 位小數，不補零
+  const num = (n, d = 0) => n.toLocaleString("zh-TW", { maximumFractionDigits: d });
+  // 大數字縮寫成「萬」「億」，保留三位有效數字
+  function compact(n) {
+    const a = Math.abs(n);
+    const sig = x => Number(x.toPrecision(3)).toLocaleString("zh-TW", { maximumFractionDigits: 2 });
+    if (a >= 1e8) return sig(n / 1e8) + " 億";
+    if (a >= 1e4) return sig(n / 1e4) + " 萬";
+    return num(Math.round(n));
+  }
+  const mw = kw => { const v = kw / 1000; return v >= 100 ? num(v) : num(v, 1); };
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const decimalsOf = step => (String(step).split(".")[1] || "").length;
+
+  /* ---------- 來源標籤 ---------- */
+  const SRC = {
+    target: "指定目標", public: "公開資料", repo: "本專案分析", lecture: "講義",
+    group: "本組簡報", lit: "文獻", assume: "本組假設"
+  };
+  const badge = src => el("span", { class: "badge badge-" + src, text: SRC[src] });
+
+  /* ---------- 假設面板的參數定義 ----------
+   * pct：模型內是比例（0～1），畫面以百分比顯示
+   * ------------------------------------------- */
+  const GROUPS = [
+    { id: "target", title: "目標與規模", open: true },
+    { id: "room", title: "室內條件" },
+    { id: "tools", title: "製程機台（步驟數法）" },
+    { id: "heat", title: "機台熱量" },
+    { id: "ffu", title: "FFU 與乾盤管" },
+    { id: "mau", title: "外氣空調箱 MAU" },
+    { id: "chiller", title: "冰水主機" },
+    { id: "tower", title: "冷卻水塔" },
+    { id: "adv", title: "泵與風機（進階）" },
+    { id: "aux", title: "其他設備（只影響台數）" }
+  ];
+  const PARAMS = [
+    { g: "target", key: "wspm", label: "單期月產能", unit: "片／月", min: 5000, max: 40000, step: 1000, src: "target",
+      note: "10 萬片 ÷ 5 期；台積電沒有公布高雄各期的產能。" },
+    { g: "target", key: "phases", label: "期數", unit: "期", min: 1, max: PLOT.maxPhases, step: 1, src: "public",
+      note: "已公布第一至五期，圖資裡也只有五塊廠房用地；減少期數時，3D 場景會把沒用到的用地改成預留地。" },
+    { g: "target", key: "areaPerWafer", label: "每片所需潔淨室面積", unit: "m²／片", min: 1.5, max: 3.5, step: 0.05, src: "public",
+      note: "Fab 22 為 28 萬 m² ÷ 10 萬片 ＝ 2.8；Fab 18 三期 16 萬 m² 對應月產約 8.3 萬片，約 1.9。" },
+    { g: "target", key: "crShareOfFloor", label: "潔淨室佔總樓地板", unit: "％", min: 15, max: 35, step: 0.5, pct: true, src: "lit",
+      note: "文獻描述 Fab 18 為 20～25％。" },
+
+    { g: "room", key: "roomT", label: "室內溫度", unit: "℃", min: 20, max: 25, step: 0.5, src: "group" },
+    { g: "room", key: "roomRH", label: "室內相對濕度", unit: "％", min: 35, max: 55, step: 1, src: "group",
+      note: "簡報第 9 頁是 23℃／45％，第 15 頁寫 22℃／43％，兩處需要統一。" },
+
+    { g: "heat", key: "toolPowerDensity", label: "機台用電密度", unit: "W/m²", min: 500, max: 2500, step: 50, src: "public",
+      note: "環評單期 21.1 萬 kW × 文獻的機台占比 40.4％ ÷ 5.6 萬 m²。環評值是推估上限，所以這是保守側。只在「功率密度」算法下使用。" },
+    { g: "heat", key: "fracToAir", label: "散到室內空氣的比例", unit: "％", min: 10, max: 70, step: 1, pct: true, src: "assume",
+      note: "由乾盤管帶走。" },
+    { g: "heat", key: "fracToPCW", label: "製程冷卻水帶走的比例", unit: "％", min: 20, max: 80, step: 1, pct: true, src: "assume",
+      note: "其餘隨製程排氣離開。兩個比例相加不超過 100％。" },
+    { g: "heat", key: "lightingDensity", label: "照明與雜項", unit: "W/m²", min: 0, max: 50, step: 1, src: "assume" },
+
+    { g: "ffu", key: "lithoShare", label: "黃光區面積占比", unit: "％", min: 5, max: 30, step: 1, pct: true, src: "assume" },
+    { g: "ffu", key: "covLitho", label: "黃光區 FFU 覆蓋率", unit: "％", min: 60, max: 100, step: 1, pct: true, src: "group",
+      note: "簡報第 10 頁以全面下沉流計算。" },
+    { g: "ffu", key: "covOther", label: "其餘區域 FFU 覆蓋率", unit: "％", min: 10, max: 80, step: 1, pct: true, src: "assume",
+      note: "簡報第 6 頁：單向流 80～100％、非單向流 5～25％；預設取中間值。" },
+    { g: "ffu", key: "ffuVelocity", label: "FFU 面風速", unit: "m/s", min: 0.25, max: 0.5, step: 0.01, src: "group",
+      note: "簡報第 6 頁 0.3～0.45 m/s。" },
+    { g: "ffu", key: "ffuWatt", label: "FFU 單台耗電", unit: "W", min: 50, max: 400, step: 10, src: "assume" },
+    { g: "ffu", key: "dccFaceVelocity", label: "乾盤管迎風面風速", unit: "m/s", min: 1.5, max: 3.5, step: 0.1, src: "assume" },
+    { g: "ffu", key: "dccUnitKW", label: "乾盤管單組容量", unit: "kW", min: 0, max: 500, step: 10, src: "assume",
+      note: "沒有公開的標準值；填 0 表示不計組數，只算總容量與迎風面積。" },
+
+    { g: "mau", key: "oaFraction", label: "外氣比例（1−χ）", unit: "％", min: 2, max: 40, step: 0.5, pct: true, src: "group",
+      note: "本組設定 22％，與簡報一致；指外氣佔循環風量的比例。" },
+    { g: "mau", key: "mauUnitCMH", label: "MAU 單台風量", unit: "CMH", min: 50000, max: 200000, step: 5000, src: "lit",
+      note: "節能案例常見 10～14 萬 CMH。" },
+    { g: "mau", key: "mauStandbyPer", label: "每幾台運轉機配 1 台備援", unit: "台", min: 0, max: 10, step: 1, src: "lit",
+      note: "節能案例為每區 6 台含 1 台備用；填 0 表示不設備援。" },
+    { g: "mau", key: "precoolOn", label: "設預冷盤管（用 18℃ 冰水回水）", type: "check", src: "lecture",
+      note: "講義 HVAC p31。預冷段的負荷改由中溫冰機承擔。" },
+    { g: "mau", key: "precoolT", label: "預冷後溫度", unit: "℃", min: 15, max: 28, step: 0.5, src: "assume" },
+    { g: "mau", key: "mauSupplyT", label: "再熱後送風溫度", unit: "℃", min: 11, max: 22, step: 0.5, src: "assume" },
+
+    { g: "chiller", key: "chillerUnitRT", label: "冰水主機單台容量", unit: "RT", min: 500, max: 4000, step: 100, src: "lit",
+      note: "離心式主機單台可達 2,000 RT 以上。" },
+    { g: "chiller", key: "chillerStandby", label: "每個系統的備援台數", unit: "台", min: 0, max: 3, step: 1, src: "lit",
+      note: "低溫、中溫兩個系統各自計算。" },
+    { g: "chiller", key: "kWperRT_low", label: "低溫系統效率", unit: "kW/RT", min: 0.4, max: 0.9, step: 0.01, src: "assume" },
+    { g: "chiller", key: "kWperRT_med", label: "中溫系統效率", unit: "kW/RT", min: 0.3, max: 0.8, step: 0.01, src: "assume",
+      note: "冰水溫度較高，壓縮比較小，效率較好。" },
+    { g: "chiller", key: "chwDeltaT", label: "冰水供回水溫差", unit: "℃", min: 4, max: 10, step: 0.5, src: "lecture",
+      note: "講義 HVAC p3 以 6℃ 計算。" },
+
+    { g: "tower", key: "ctApproach", label: "趨近溫度", unit: "℃", min: 1, max: 8, step: 0.5, src: "lit",
+      note: "冷卻水出水溫度 ＝ 外氣濕球 ＋ 趨近溫度。" },
+    { g: "tower", key: "ctRange", label: "冷卻水溫差", unit: "℃", min: 3, max: 8, step: 0.5, src: "lit" },
+    { g: "tower", key: "ctCellKW", label: "單格排熱量", unit: "kW", min: 2000, max: 15000, step: 100, src: "lit",
+      note: "大型單格：SPX Marley NC 型錄的單格容量範圍到 9,623 kW。原本用 4,535 kW（1,000 冷卻噸），格數會多一倍。" },
+    { g: "tower", key: "ctStandby", label: "備援格數", unit: "格", min: 0, max: 4, step: 1, src: "lit" },
+    { g: "tower", key: "coc", label: "濃縮倍數", unit: "倍", min: 2, max: 10, step: 0.5, src: "assume",
+      note: "倍數越高排放水越少，受補充水水質限制。" },
+    { g: "tower", key: "hxApproach", label: "熱交換器趨近溫度", unit: "℃", min: 0.5, max: 3, step: 0.5, src: "assume",
+      note: "只用在 free cooling 可用時數。" },
+
+    { g: "adv", key: "mauStaticPa", label: "MAU 風機全壓", unit: "Pa", min: 600, max: 2000, step: 50, src: "assume" },
+    { g: "adv", key: "mauFanEff", label: "MAU 風機效率", unit: "％", min: 50, max: 80, step: 1, pct: true, src: "assume" },
+    { g: "adv", key: "chwPumpHead", label: "冰水泵揚程", unit: "m", min: 15, max: 60, step: 1, src: "assume" },
+    { g: "adv", key: "cwPumpHead", label: "冷卻水泵揚程", unit: "m", min: 10, max: 40, step: 1, src: "assume" },
+    { g: "adv", key: "pumpEff", label: "泵效率", unit: "％", min: 55, max: 90, step: 1, pct: true, src: "assume" },
+    { g: "adv", key: "ctGpmPerHp", label: "水塔風機流量功率比", unit: "gpm/hp", min: 40, max: 150, step: 5, src: "lecture",
+      note: "講義 HVAC p21：螺旋槳風機至少 100 gpm/hp。" },
+
+    { g: "aux", key: "exhaustShareOfOA", label: "製程排氣佔外氣量", unit: "％", min: 30, max: 95, step: 5, pct: true, src: "group",
+      note: "沿用舊版簡報 8％ 外氣中 6％ 補償排氣的比例；外氣比例改成 22％ 後，這一項還沒有重新確認。" },
+    { g: "aux", key: "scrubberUnitCMH", label: "排氣洗滌塔單台風量", unit: "CMH", min: 20000, max: 150000, step: 5000, src: "assume" },
+    { g: "aux", key: "dryPumpsPerTool", label: "每台機台配幾台真空泵", unit: "台", min: 0, max: 12, step: 0.5, src: "assume",
+      note: "只算蝕刻、薄膜、擴散、植入機台。" },
+    { g: "aux", key: "abatementPerTool", label: "每台機台配幾台尾氣處理", unit: "台", min: 0, max: 3, step: 0.25, src: "assume",
+      note: "只算蝕刻、薄膜、擴散機台。" },
+    { g: "aux", key: "pcwHxUnitKW", label: "製程冷卻水熱交換器單組容量", unit: "kW", min: 500, max: 10000, step: 100, src: "assume",
+      note: "另加 1 組備援。冰水泵與冷卻水泵固定為每台冰水主機各配 1 台。" }
+  ];
+  const TOOL_FIELDS = [
+    { f: "steps", head: "步驟數", min: 0, max: 600, step: 5 },
+    { f: "wph", head: "片／時", min: 1, max: 400, step: 5 },
+    { f: "util", head: "稼動率％", min: 50, max: 95, step: 1, pct: true },
+    { f: "kW", head: "單機 kW", min: 0, max: 2000, step: 5 }
+  ];
+
+  /* ---------- 建立假設面板 ---------- */
+  const controls = {};       // key -> { pm, row, range, num, check, revert }
+  const toolInputs = [];     // { i, fd, input }
+  let samplingCtl = null;
+  const groupEls = {};
+
+  function toDisplay(pm, v) {
+    const d = pm.pct ? v * 100 : v;
+    return Number(d.toFixed(decimalsOf(pm.step) + (pm.pct ? 2 : 0)));
+  }
+
+  function setParam(pm, displayValue) {
+    if (!Number.isFinite(displayValue)) { schedule(); return; }
+    const clamped = Math.min(pm.max, Math.max(pm.min, displayValue));
+    state[pm.key] = pm.pct ? clamped / 100 : clamped;
+    if (pm.key === "phases") setScope("campus");      // 期數只影響全園區，調整時切過去才看得到廠房增減
+    // 單棟最多兩層潔淨室：產能 × 每片面積不可超過基地放得下的面積
+    if (pm.key === "wspm" || pm.key === "areaPerWafer") state.wspm = Math.min(state.wspm, maxWspm(state.areaPerWafer));
+    // 機台熱量的兩個比例相加不可超過 100％
+    if (pm.key === "fracToAir" && state.fracToAir + state.fracToPCW > 1) state.fracToPCW = Number((1 - state.fracToAir).toFixed(4));
+    if (pm.key === "fracToPCW" && state.fracToAir + state.fracToPCW > 1) state.fracToAir = Number((1 - state.fracToPCW).toFixed(4));
+    schedule();
+  }
+
+  function buildRow(pm) {
+    const id = "in-" + pm.key;
+    const row = el("div", { class: "prow", "data-key": pm.key });
+    const revert = el("button", { type: "button", class: "revert" });
+    revert.addEventListener("click", () => { state[pm.key] = DEFAULTS[pm.key]; schedule(); });
+    const ctl = { pm, row, revert };
+
+    if (pm.type === "check") {
+      const check = el("input", { type: "checkbox", id });
+      check.addEventListener("change", () => { state[pm.key] = check.checked; schedule(); });
+      row.append(el("div", { class: "prow-check" }, check, el("label", { for: id, text: pm.label }), badge(pm.src), revert));
+      ctl.check = check;
+    } else {
+      const range = el("input", { type: "range", min: pm.min, max: pm.max, step: pm.step, "aria-label": pm.label + "（滑桿）", tabindex: "-1" });
+      const numIn = el("input", { type: "number", id, min: pm.min, max: pm.max, step: pm.step, inputmode: "decimal" });
+      range.addEventListener("input", () => setParam(pm, Number(range.value)));
+      numIn.addEventListener("change", () => setParam(pm, Number(numIn.value)));
+      row.append(
+        el("div", { class: "prow-head" }, el("label", { for: id, text: pm.label }), badge(pm.src), revert),
+        el("div", { class: "prow-ctl" }, range, numIn, el("span", { class: "unit", text: pm.unit }))
+      );
+      ctl.range = range; ctl.num = numIn;
+    }
+    if (pm.note) row.append(el("p", { class: "pnote", text: pm.note }));
+    if (pm.key === "wspm") { ctl.plan = el("p", { class: "pnote", id: "planNote", "aria-live": "polite" }); row.append(ctl.plan); }
+    controls[pm.key] = ctl;
+    return row;
+  }
+
+  function buildToolTable() {
+    const head = el("tr", null, el("th", { scope: "col", text: "機台類別" }));
+    for (const fd of TOOL_FIELDS) head.append(el("th", { scope: "col", text: fd.head }));
+    const body = el("tbody");
+    state.tools.forEach((t, i) => {
+      const tr = el("tr", null, el("th", { scope: "row", text: t.name }));
+      for (const fd of TOOL_FIELDS) {
+        if (t.perScanner && fd.f !== "kW") { tr.append(el("td", { class: "na", text: "—" })); continue; }
+        const input = el("input", { type: "number", min: fd.min, max: fd.max, step: fd.step, inputmode: "decimal",
+                                    "aria-label": t.name + " " + fd.head });
+        input.addEventListener("change", () => {
+          const v = Number(input.value);
+          if (Number.isFinite(v)) {
+            const c = Math.min(fd.max, Math.max(fd.min, v));
+            state.tools[i][fd.f] = fd.pct ? c / 100 : c;
+          }
+          schedule();
+        });
+        toolInputs.push({ i, fd, input });
+        tr.append(el("td", null, input));
+      }
+      body.append(tr);
+    });
+    const wrap = el("div", { class: "prow" },
+      el("div", { class: "prow-head" }, el("span", { text: "台數 ＝ 月投片 × 步驟數 ÷（片／時 × 720 小時 × 稼動率）" }), badge("assume")),
+      el("table", { class: "tooltbl" }, el("thead", null, head), body),
+      el("p", { class: "pnote", text: "塗佈顯影機與曝光機一對一。單機 kW 含真空泵、射頻電源等附屬設備；EUV 的 1,170 kW 來自公開估算，其餘沒有公開數字。" })
+    );
+
+    // 量測的抽樣比例
+    const mi = state.tools.findIndex(t => t.key === "met");
+    const id = "in-met-sampling";
+    const range = el("input", { type: "range", min: 5, max: 100, step: 5, "aria-label": "量測抽樣比例（滑桿）", tabindex: "-1" });
+    const numIn = el("input", { type: "number", id, min: 5, max: 100, step: 5, inputmode: "decimal" });
+    const apply = v => { if (Number.isFinite(v)) state.tools[mi].sampling = Math.min(100, Math.max(5, v)) / 100; schedule(); };
+    range.addEventListener("input", () => apply(Number(range.value)));
+    numIn.addEventListener("change", () => apply(Number(numIn.value)));
+    const revert = el("button", { type: "button", class: "revert" });
+    revert.addEventListener("click", () => { state.tools[mi].sampling = DEFAULTS.tools[mi].sampling; schedule(); });
+    const srow = el("div", { class: "prow" },
+      el("div", { class: "prow-head" }, el("label", { for: id, text: "量測抽樣比例" }), badge("assume"), revert),
+      el("div", { class: "prow-ctl" }, range, numIn, el("span", { class: "unit", text: "％" })),
+      el("p", { class: "pnote", text: "量測步驟不是每片都做，只抽一部分晶圓。" })
+    );
+    samplingCtl = { mi, row: srow, range, num: numIn, revert };
+    return [wrap, srow];
+  }
+
+  function buildPanel() {
+    const host = $("#groups");
+    for (const g of GROUPS) {
+      const body = el("div", { class: "group-body" });
+      const gcount = el("span", { class: "gcount" });
+      const details = el("details", { open: g.open || false },
+        el("summary", null, el("span", { text: g.title }), gcount), body);
+      if (g.id === "tools") body.append(...buildToolTable());
+      for (const pm of PARAMS) if (pm.g === g.id) body.append(buildRow(pm));
+      groupEls[g.id] = { details, gcount };
+      host.append(details);
+    }
+  }
+
+  /* 把目前的假設寫回所有輸入框，並標出改過的項目 */
+  function refreshInputs() {
+    const changedByGroup = {};
+    const bump = g => { changedByGroup[g] = (changedByGroup[g] || 0) + 1; };
+
+    for (const { pm, row, range, num: numIn, check, revert } of Object.values(controls)) {
+      const v = state[pm.key], d = DEFAULTS[pm.key];
+      let changed;
+      if (pm.type === "check") {
+        check.checked = v; changed = v !== d;
+        revert.textContent = "還原";
+      } else {
+        const shown = toDisplay(pm, v);
+        range.value = shown;
+        if (document.activeElement !== numIn || Number(numIn.value) !== shown) numIn.value = shown;
+        changed = !near(v, d);
+        revert.textContent = "還原 " + num(toDisplay(pm, d), 2);
+      }
+      row.classList.toggle("changed", changed);
+      if (changed) bump(pm.g);
+    }
+    for (const { i, fd, input } of toolInputs) {
+      const v = state.tools[i][fd.f], d = DEFAULTS.tools[i][fd.f];
+      const shown = Number((fd.pct ? v * 100 : v).toFixed(2));
+      if (document.activeElement !== input || Number(input.value) !== shown) input.value = shown;
+      const changed = !near(v, d);
+      input.classList.toggle("changed", changed);
+      input.title = changed ? "預設 " + num(fd.pct ? d * 100 : d, 2) : "";
+      if (changed) bump("tools");
+    }
+    {
+      const { mi, row, range, num: numIn, revert } = samplingCtl;
+      const v = state.tools[mi].sampling, d = DEFAULTS.tools[mi].sampling;
+      const shown = Number((v * 100).toFixed(2));
+      range.value = shown;
+      if (document.activeElement !== numIn || Number(numIn.value) !== shown) numIn.value = shown;
+      const changed = !near(v, d);
+      row.classList.toggle("changed", changed);
+      revert.textContent = "還原 " + num(d * 100);
+      if (changed) bump("tools");
+    }
+
+    {
+      const plan = layoutPlan(state.wspm * state.areaPerWafer), cap = Math.min(maxWspm(state.areaPerWafer), 40000);
+      $("#planNote").textContent = `配置：${plan.storeys} 層潔淨室，廠房 ${num(plan.len)} × ${num(plan.wid)} m。`
+        + (plan.storeys > 1 ? "一層放不下，所以往上疊一層，廠房之間的間距不變。" : "") + `單期上限 ${num(cap)} 片／月（單棟兩層放滿）。`;
+    }
+
+    let total = 0;
+    for (const g of GROUPS) {
+      const n = changedByGroup[g.id] || 0;
+      total += n;
+      groupEls[g.id].gcount.textContent = n ? `已改 ${n} 項` : "";
+    }
+    // 頂列的兩個設定也算在「已修改」裡
+    if (state.designPct !== DEFAULTS.designPct) total += 1;
+    if (state.heatMethod !== DEFAULTS.heatMethod) total += 1;
+    $("#changedCount").textContent = total ? `已改 ${total} 項` : "皆為預設值";
+    $("#resetAll").disabled = total === 0;
+  }
+
+  /* ---------- 1 設計目標 ---------- */
+  function renderTarget(out) {
+    $("#heroValue").textContent = compact(state.wspm * state.phases);
+    $("#heroSub").textContent = `2 奈米（N2）・12 吋晶圓・單期 ${compact(state.wspm)} 片 × ${state.phases} 期`;
+
+    const d = SITE.cooling[state.designPct];
+    const mauSb = state.mauStandbyPer > 0 ? `每 ${state.mauStandbyPer} 台配 1 台` : "不設備援";
+    const rows = [
+      ["製程與晶圓", "2 奈米（N2）、12 吋晶圓", "target", "專題指定"],
+      ["月產能", `全園區 ${compact(state.wspm * state.phases)} 片；單期 ${compact(state.wspm)} 片 × ${state.phases} 期`, "target",
+        "各期均分是本組假設，台積電未公布各期產能"],
+      ["潔淨度", "製程走道 ISO Class 5；機台微環境 ISO Class 1", "group", "簡報第 7 頁，ISO 14644-1"],
+      ["溫濕度", `${num(state.roomT, 1)}℃、${num(state.roomRH)}％ RH（露點 ${num(out.air.room.dew, 1)}℃）；黃光區 ±0.5℃、±1％`, "group", "簡報第 7 頁"],
+      ["外氣設計點", `夏季 ${state.designPct}％：焓 ${num(d.h, 1)} kJ/kg、濕球 ${num(d.wb, 1)}℃；冬季 99.6％ 乾球 ${num(SITE.heatingDb["99.6"], 1)}℃`, "repo",
+        "02 氣候分析，氣象署高雄站 2022–2025"],
+      ["備援", `冰水主機每系統 N+${state.chillerStandby}；冷卻水塔 N+${state.ctStandby}；MAU ${mauSb}`, "lit", "工程實務文章與節能案例"],
+      ["用電上限", `單期 ${compact(ANCHORS.phasePowerKW)} kW`, "public", "環評差異分析報告 113.04：第一、二期合計 421,273 kW"],
+      ["用水上限", `單期 ${compact(ANCHORS.phaseWaterCMD)} CMD；回收率 82％，工業用水全用再生水`, "public", "同上：第一、二期合計 43,000 CMD"],
+      ["氣態分子污染", "微環境 ISO-AMC Class −9 以下（只列目標，本頁不計算）", "group", "簡報第 11 頁"]
+    ];
+    const tbody = $("#targetTable tbody");
+    tbody.replaceChildren(...rows.map(([name, value, src, basis]) =>
+      el("tr", null,
+        el("th", { scope: "row", text: name }),
+        el("td", { text: value }),
+        el("td", { class: "src" }, badge(src), document.createTextNode(basis)))));
+  }
+
+  /* ---------- 2 關鍵數字 ---------- */
+  function renderTiles(out, k) {
+    const euv = out.tools.rows.find(r => r.key === "euv").count;
+    const sb = out.chiller.standbyEach;
+    const anchorKW = ANCHORS.phasePowerKW * k;
+    const tiles = [
+      { label: "潔淨室面積", value: compact(out.scale.area * k), unit: "m²", src: "public",
+        sub: `總樓地板約 ${compact(out.scale.floorArea * k)} m²` },
+      { label: "製程機台", value: num(out.tools.count * k), unit: "台", src: "assume",
+        sub: `${num(out.tools.per10k)} 台／萬片，其中 EUV ${num(euv * k)} 台` },
+      { label: "FFU", value: compact(out.ffu.count * k), unit: "台", src: "group",
+        sub: `循環風量 ${compact(out.ffu.recircFlow * k)} m³/s，過盤管溫升 ${num(out.dcc.recircDeltaT, 1)}℃` },
+      { label: "外氣空調箱 MAU", value: num(out.mau.total * k), unit: "台", src: "lit",
+        sub: `${num(out.mau.run * k)} 運轉＋${num(out.mau.standby * k)} 備援；外氣 ${compact(out.mau.oaCMH * k)} CMH` },
+      { label: "冰水主機", value: num(out.chiller.total * k), unit: "台", src: "lit",
+        sub: `低溫 ${out.chiller.lowRun * k}＋${sb * k}、中溫 ${out.chiller.medRun * k}＋${sb * k}；共 ${compact(out.chiller.totalRT * k)} RT` },
+      { label: "冷卻水塔", value: num(out.tower.total * k), unit: "格", src: "assume",
+        sub: `排熱 ${mw(out.tower.rejectKW * k)} MW；出水 ${num(out.tower.cwSupplyT, 1)}℃` },
+      { label: "水塔補水", value: num(Math.round(out.tower.makeupCMD * k)), unit: "CMD", src: "assume",
+        sub: `設計尖峰；年平均蒸發約 ${num(Math.round(out.avg.evapCMD * k))} CMD` },
+      { label: "有建模的用電", value: mw(out.elec.modeled * k), unit: "MW", src: "public",
+        sub: `環評上限 ${mw(anchorKW)} MW 的 ${num(out.elec.modeled * k / anchorKW * 100)}％` }
+    ];
+    $("#tiles").replaceChildren(...tiles.map(t =>
+      el("div", { class: "tile" },
+        el("div", { class: "tile-label" }, el("span", { text: t.label }), badge(t.src)),
+        el("div", { class: "tile-value" }, document.createTextNode(t.value), el("span", { class: "tile-unit", text: t.unit })),
+        el("div", { class: "tile-sub", text: t.sub }))));
+    $("#kpiScope").textContent = view.scope === "campus"
+      ? `全園區 ${state.phases} 期合計，月產能 ${compact(state.wspm * state.phases)} 片`
+      : `單一期，月產能 ${compact(state.wspm)} 片`;
+  }
+
+  /* ---------- 圖表共用元件 ---------- */
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, ...kids) {
+    const node = document.createElementNS(SVGNS, tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue;
+      if (k === "text") node.textContent = v; else node.setAttribute(k, v);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+  const fig = id => $(`#${id} .fig-body`);
+  // 橫條：左端是基線（方角），右端是資料端（圓角）
+  function hbar(x0, y, w, h, r = 4) {
+    const rr = Math.max(0, Math.min(r, w, h / 2));
+    return `M${x0},${y}h${w - rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${h - 2 * rr}a${rr},${rr} 0 0 1 ${-rr},${rr}h${-(w - rr)}z`;
+  }
+  // 直條：底端是基線（方角），頂端是資料端（圓角）
+  function vbar(x, y0, w, h, r = 4) {
+    const rr = Math.max(0, Math.min(r, h, w / 2));
+    return `M${x},${y0}v${-(h - rr)}a${rr},${rr} 0 0 1 ${rr},${-rr}h${w - 2 * rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${h - rr}z`;
+  }
+
+  // 提示框：滑鼠移入與鍵盤聚焦都會顯示；同樣的數字在數據表裡也查得到
+  const tipEl = el("div", { class: "tip", role: "tooltip" });
+  tipEl.hidden = true;
+  document.body.append(tipEl);
+  function showTip(anchor, content, evt) {
+    tipEl.replaceChildren();
+    if (content.title) tipEl.append(el("div", { class: "tip-title", text: content.title }));
+    for (const [label, value] of content.rows || []) {
+      tipEl.append(el("div", { class: "tip-row" }, el("span", { class: "tip-v", text: value }), el("span", { class: "tip-l", text: label })));
+    }
+    if (content.note) tipEl.append(el("div", { class: "tip-note", text: content.note }));
+    tipEl.hidden = false;
+    const r = anchor.getBoundingClientRect();
+    const px = evt ? evt.clientX : (r.left + r.right) / 2;
+    const py = evt ? evt.clientY : r.top;
+    const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+    let x = px + 14, y = py - th - 12;
+    if (x + tw > window.innerWidth - 8) x = px - tw - 14;
+    if (x < 8) x = 8;
+    if (y < 8) y = (evt ? py : r.bottom) + 16;
+    tipEl.style.left = x + "px";
+    tipEl.style.top = y + "px";
+  }
+  function hideTip() { tipEl.hidden = true; }
+  // focusable 為 false 時只回應滑鼠（例如直方圖的 25 個區間，鍵盤使用者改看數據表）
+  function bindTip(node, getContent, focusable = true) {
+    node.addEventListener("pointermove", e => showTip(node, getContent(), e));
+    node.addEventListener("pointerleave", hideTip);
+    if (!focusable) return;
+    const c = getContent();
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", [c.title, ...(c.rows || []).map(([l, v]) => `${l} ${v}`)].filter(Boolean).join("，"));
+    node.addEventListener("focus", () => showTip(node, getContent()));
+    node.addEventListener("blur", hideTip);
+  }
+
+  // 數據表：每張圖都有一份，欄位 n 表示數字欄（靠右對齊）
+  function setTable(figId, headers, rows) {
+    const thead = el("thead", null, el("tr", null, ...headers.map(h => el("th", { scope: "col", class: h.n ? "n" : null, text: h.t }))));
+    const tbody = el("tbody", null, ...rows.map(r => el("tr", null, ...r.map((c, i) => i === 0
+      ? el("th", { scope: "row", text: c })
+      : el("td", { class: headers[i].n ? "n" : null, text: c })))));
+    $(`#${figId} .tv-body`).replaceChildren(el("div", { class: "tv-wrap" }, el("table", { class: "tbl tv-table" }, thead, tbody)));
+  }
+
+  // 量尺列：參考值固定畫在量尺三分之二處，模型結果依比例畫
+  function meterRow({ name, sub, value, ref, refRange, figure, figSub }) {
+    const axisMax = (refRange ? refRange[1] : ref) * 1.5;
+    const pct = v => Math.max(0, Math.min(100, v / axisMax * 100));
+    const track = el("div", { class: "meter-track" }, el("div", { class: "meter-fill", style: `width:${pct(value)}%` }));
+    if (refRange) track.append(el("div", { class: "meter-band", style: `left:${pct(refRange[0])}%;width:${pct(refRange[1]) - pct(refRange[0])}%` }));
+    else track.append(el("div", { class: "meter-ref", style: `left:${pct(ref)}%` }));
+    return el("div", { class: "meter" },
+      el("div", { class: "meter-name" }, document.createTextNode(name), sub ? el("small", { text: sub }) : null),
+      track,
+      el("div", { class: "meter-fig" }, el("b", { text: figure }), figSub ? el("small", { text: figSub }) : null));
+  }
+
+  /* ---------- 簡報主畫面：FAB 分層剖視 ----------
+   * 斜投影：x 向右、z 向上，深度 y 往右上方退（每單位右移 DX、上移 DY）。
+   * 正面是真實的矩形，所以設備正面的細節可以直接用螢幕座標畫。
+   * 圖永遠畫「單一期」這一棟；顯示範圍切到全園區時，只有標註的數字乘上期數。
+   * ------------------------------------------------------------------ */
+  const unitFor = (n, cap) => { for (const u of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) if (n / u <= cap) return u; return 10000; };
+  let heroSel = null;           // 目前選取的樓層代號
+  let heroEq = null;            // 目前選取的設備代號（只有 3D 場景會用到）
+  // 每種設備一句話說明用途，點選後顯示
+  const EQ_USE = {
+    euv: "用 13.5 nm 極紫外光曝光最細的線路", duv: "用深紫外光曝光較寬的線路", track: "塗光阻、曝光後顯影，和曝光機一對一相連",
+    etch: "用電漿把沒有光阻保護的材料移除", film: "沉積導體與絕緣薄膜", diff: "高溫氧化、退火與擴散", imp: "把摻雜離子打進矽晶圓",
+    cmp: "把表面磨平，才能繼續往上疊下一層", wet: "用藥液與純水清洗、蝕刻", met: "量測線寬、膜厚與缺陷",
+    dcc: "回風經過這裡，用中溫冰水把機台的熱帶走，不除濕", ffu: "把空氣過濾後往下吹，維持潔淨度", pump: "替正上方的製程腔體抽真空", abate: "處理製程尾氣，再送往屋頂洗滌塔",
+    hx: "把機台冷卻水的熱交換給冰水", gear: "只表示位置，沒有估算數量", mau: "把外氣過濾、降溫、除濕後送進廠內", scrub: "洗掉排氣中的酸鹼，再由煙囪排放",
+    chLow: "產 5℃ 冰水，供外氣空調箱除濕", chMed: "產 12℃ 冰水，供乾盤管與製程冷卻水", chwp: "把冰水送到各個用水點", cwp: "把冷卻水送到屋頂的冷卻水塔", tower: "讓冷卻水部分蒸發，把熱散到大氣"
+  };
+  let heroIntroDone = false;    // 進場動畫只播一次
+  let heroInfo = {};            // 各樓層的說明與設備清單，給資訊卡用
+  let heroSelect = () => {};    // 選取樓層的函式，每次重繪時更新
+  let fab3d = null;             // 3D 場景；瀏覽器不支援 WebGL 或網址帶 ?svg=1 時維持 null，改用 SVG 剖視圖
+  let fab3dKey = "";            // 上一次送給 3D 場景的資料，內容沒變就不重建
+  const heroStatNodes = [];     // 底部六個大數字，只建立一次
+
+  function renderHero(out, k) {
+    const VW = 1600, VH = 760, G = 690, DX = 0.5, DY = 0.3, D = 150, T = 18, SHAFT = 72;
+    const FAB = { bx: 300, W: 760 }, CUB = { bx: 1195, W: 300 };
+    const P = (bx, x, y, z) => `${(bx + x + y * DX).toFixed(1)},${(G - z - y * DY).toFixed(1)}`;
+    const XY = (bx, x, y, z) => [bx + x + y * DX, G - z - y * DY];
+    const quad = (cls, ...pts) => svg("polygon", { points: pts.join(" "), class: cls });
+    const rect = (x, y, w, h, cls) => svg("rect", { x: x.toFixed(1), y: y.toFixed(1), width: Math.max(0, w).toFixed(1), height: Math.max(0, h).toFixed(1), class: cls });
+    const seg = (x1, y1, x2, y2, cls) => svg("line", { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), class: cls });
+    const c = out.chiller, t = out.tower, m = out.mau, ax = out.aux, sb = c.standbyEach;
+    const tr = Object.fromEntries(out.tools.rows.map(r => [r.key, r]));
+    const Z = { usub: 18, csub: 106, clean: 194, plenum: 312, mech: 388, roof: 490, cub: 18, cubroof: 160 };
+    const HT = { usub: 70, csub: 70, clean: 100, plenum: 58, mech: 84, roof: 0, cub: 124, cubroof: 0 };
+
+    // 設備正面的細節
+    const deco = {
+      tool(n, sx, sy, w, h) { n.append(rect(sx + w * .14, sy + h * .16, w * .72, h * .34, "d-win"), svg("circle", { cx: sx + w * .8, cy: sy + h * .76, r: 1.1, class: "d-led" })); },
+      euv(n, sx, sy, w, h) { n.append(rect(sx, sy + h * .1, w, 2.4, "d-accent"), rect(sx + w * .12, sy + h * .3, w * .5, h * .34, "d-win"), svg("circle", { cx: sx + w * .82, cy: sy + h * .78, r: 1.3, class: "d-led" })); },
+      mau(n, sx, sy, w, h) {
+        n.append(seg(sx + w / 3, sy, sx + w / 3, sy + h, "d-line"), seg(sx + w * 2 / 3, sy, sx + w * 2 / 3, sy + h, "d-line"));
+        for (const f of [.3, .5, .7]) n.append(seg(sx + 2, sy + h * f, sx + w / 3 - 2, sy + h * f, "d-line"));
+        n.append(svg("circle", { cx: sx + w * 5 / 6, cy: sy + h / 2, r: Math.min(w / 6, h / 2) * .62, class: "d-line" }));
+      },
+      pump(n, sx, sy, w, h) { n.append(svg("circle", { cx: sx + w * .5, cy: sy + h * .35, r: .9, class: "d-led" })); },
+      hx(n, sx, sy, w, h) { for (let i = 1; i < 5; i++) n.append(seg(sx + w * i / 5, sy + 2, sx + w * i / 5, sy + h - 2, "d-line")); },
+      chiller(n, sx, sy, w, h) {
+        const r = Math.min(w * .2, h * .3);
+        n.append(svg("circle", { cx: sx + w * .28, cy: sy + h * .42, r, class: "d-line" }), svg("circle", { cx: sx + w * .72, cy: sy + h * .42, r, class: "d-line" }),
+          rect(sx + w * .36, sy + h * .74, w * .28, h * .16, "d-win"));
+      },
+      tower(n, sx, sy, w, h) { for (let i = 1; i < 4; i++) n.append(seg(sx + 2, sy + h * i / 4, sx + w - 2, sy + h * i / 4, "d-line")); },
+      scrub(n, sx, sy, w, h) { n.append(seg(sx, sy + h * .35, sx + w, sy + h * .35, "d-line"), seg(sx, sy + h * .7, sx + w, sy + h * .7, "d-line")); }
+    };
+
+    // 把 n 個方塊排成格子：rows 是深度方向的列數；放不下就縮小欄距
+    function gridBoxes(o) {
+      const res = [];
+      if (o.n <= 0) { res.width = 0; return res; }
+      const rows = Math.min(o.rows, o.n), cols = Math.ceil(o.n / rows);
+      const pitchX = Math.min(o.pitchMax || o.bw + 4, o.wAvail / cols);
+      const w = Math.max(2, Math.min(o.bw, pitchX - 1.5));
+      const y0 = o.y0 == null ? 16 : o.y0, dAvail = o.dAvail || D - 34;
+      const pitchY = dAvail / rows, d = Math.min(o.bd, pitchY - 4);
+      for (let i = 0; i < o.n; i++) {
+        const col = Math.floor(i / rows), row = i % rows;
+        res.push({ x: o.x0 + col * pitchX, y: y0 + (rows - 1 - row) * pitchY, z: o.z, w, d, h: o.bh,
+                   cls: o.cls + (i >= o.n - (o.nSb || 0) ? " sb" : ""), deco: o.deco });
+      }
+      res.width = cols * pitchX;
+      return res;
+    }
+    const colsOf = (n, rows) => Math.ceil(n / Math.min(rows, Math.max(1, n)));
+
+    function drawBoxes(g, bx, boxes) {
+      boxes.sort((a, b) => b.y - a.y || a.x - b.x || a.z - b.z);
+      for (const b of boxes) {
+        const n = svg("g", { class: "bx " + b.cls });
+        n.append(
+          quad("fr", P(bx, b.x + b.w, b.y, b.z), P(bx, b.x + b.w, b.y + b.d, b.z), P(bx, b.x + b.w, b.y + b.d, b.z + b.h), P(bx, b.x + b.w, b.y, b.z + b.h)),
+          quad("ft", P(bx, b.x, b.y, b.z + b.h), P(bx, b.x + b.w, b.y, b.z + b.h), P(bx, b.x + b.w, b.y + b.d, b.z + b.h), P(bx, b.x, b.y + b.d, b.z + b.h)),
+          quad("ff", P(bx, b.x, b.y, b.z), P(bx, b.x + b.w, b.y, b.z), P(bx, b.x + b.w, b.y, b.z + b.h), P(bx, b.x, b.y, b.z + b.h)));
+        if (b.deco) b.deco(n, ...XY(bx, b.x, b.y, b.z + b.h), b.w, b.h, b);
+        if (b.after) b.after(n, b);
+        g.append(n);
+      }
+    }
+
+    const root = svg("svg", { viewBox: `0 56 ${VW} ${VH - 56}`, class: "hs" + (heroIntroDone ? "" : " intro"), role: "group",
+                              "aria-label": "FAB 與廠務棟的分層剖視圖", preserveAspectRatio: "xMidYMid meet" });
+    const arrow = (id, color) => svg("marker", { id, viewBox: "0 0 10 10", refX: 6, refY: 5, markerWidth: 3.6, markerHeight: 3.6, orient: "auto-start-reverse" },
+      svg("path", { d: "M0,0L10,5L0,10z", fill: color }));
+    root.append(svg("defs", null,
+      svg("filter", { id: "hs-blur", x: "-60%", y: "-60%", width: "220%", height: "220%" }, svg("feGaussianBlur", { stdDeviation: 6 })),
+      svg("filter", { id: "hs-blur-s", x: "-10%", y: "-80%", width: "120%", height: "260%" }, svg("feGaussianBlur", { stdDeviation: 5 })),
+      arrow("hs-arr-a", "#5aa9ff"), arrow("hs-arr-w", "#1fc2aa"), arrow("hs-arr-o", "#ff8f45")));
+    root.append(rect(0, G, VW, VH - G, "ground"), seg(0, G, VW, G, "ground-line"));
+    // 兩棟建築落在地面上的陰影
+    for (const b of [FAB, CUB]) root.append(svg("polygon", { class: "shadow", filter: "url(#hs-blur)",
+      points: [P(b.bx, -8, -10, 0), P(b.bx, b.W + 30, -10, 0), P(b.bx, b.W + 30, D + 10, 0), P(b.bx, -8, D + 10, 0)].join(" ") }));
+
+    // 一層樓的外殼：樓板、地面、左牆、後牆；設備畫完後再補右側外牆與正面的選取框
+    let order = 0;
+    const levelNodes = {};
+    function level(id, bld, name, headline, fill) {
+      const z = Z[id], h = HT[id], { bx, W } = bld;
+      const g = svg("g", { class: "lvl" + (heroSel === id ? " sel" : ""), style: `--i:${order++}`, tabindex: 0, role: "button",
+                           "aria-pressed": String(heroSel === id), "aria-label": `${name}：${headline}` });
+      g.append(
+        quad("slab-r", P(bx, W, 0, z - T), P(bx, W, D, z - T), P(bx, W, D, z), P(bx, W, 0, z)),
+        quad("slab-f", P(bx, 0, 0, z - T), P(bx, W, 0, z - T), P(bx, W, 0, z), P(bx, 0, 0, z)),   // 樓板正面，上面會寫分區文字
+        quad("floor lv-" + id, P(bx, 0, 0, z), P(bx, W, 0, z), P(bx, W, D, z), P(bx, 0, D, z)));
+      if (h > 0) {
+        g.append(
+          quad("wall-l lv-" + id, P(bx, 0, 0, z), P(bx, 0, D, z), P(bx, 0, D, z + h), P(bx, 0, 0, z + h)),
+          quad("wall-b lv-" + id, P(bx, 0, D, z), P(bx, W, D, z), P(bx, W, D, z + h), P(bx, 0, D, z + h)));
+        // 後牆的柱線與地面的格線，讓空間有尺度感
+        for (let x = 95; x < W - 20; x += 95) g.append(svg("polyline", { points: `${P(bx, x, D, z)} ${P(bx, x, D, z + h)}`, class: "col" }));
+        for (let x = 95; x < W - 20; x += 95) g.append(svg("polyline", { points: `${P(bx, x, 0, z)} ${P(bx, x, D, z)}`, class: "grid-l" }));
+        for (const y of [D / 3, D * 2 / 3]) g.append(svg("polyline", { points: `${P(bx, 0, y, z)} ${P(bx, W, y, z)}`, class: "grid-l" }));
+      }
+      fill(g, z, h);
+      if (h > 0) {
+        g.append(quad("wall-ext", P(bx, W, 0, z), P(bx, W, D, z), P(bx, W, D, z + h), P(bx, W, 0, z + h)));
+        for (let zz = z + 14; zz < z + h - 4; zz += 16) g.append(svg("polyline", { points: `${P(bx, W, 0, zz)} ${P(bx, W, D, zz)}`, class: "clad" }));
+      }
+      g.append(h > 0
+        ? quad("frame", P(bx, 0, 0, z - T), P(bx, W, 0, z - T), P(bx, W, 0, z + h), P(bx, 0, 0, z + h))
+        : quad("frame", P(bx, 0, 0, z - T), P(bx, W, 0, z - T), P(bx, W, D, z), P(bx, 0, D, z), P(bx, 0, 0, z)));
+      g.addEventListener("click", () => selectLevel(heroSel === id ? null : id));
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectLevel(heroSel === id ? null : id); } });
+      levelNodes[id] = g;
+      root.append(g);
+      return g;
+    }
+    // 樓板正面的分區文字；放不下就不寫
+    function bayLabel(g, bx, z, x0, x1, text, short) {
+      const est = s => [...s].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 10.5 : 6), 0);
+      const label = est(text) <= x1 - x0 + 6 ? text : (short && est(short) <= x1 - x0 + 6 ? short : null);
+      if (label) g.append(svg("text", { x: (bx + (x0 + x1) / 2).toFixed(1), y: G - z + 13, class: "bay", text: label }));
+    }
+
+    /* ===== FAB 棟，由下往上 ===== */
+    const innerW = FAB.W - 24 - SHAFT;          // 回風道以外可擺設備的寬度
+    const xs = FAB.W - SHAFT;                   // 回風道隔牆的位置
+
+    // --- Utility SubFab：主管路、製程冷卻水熱交換器 ---
+    const hxN = ax.pcwHxRun + ax.pcwHxStandby;
+    level("usub", FAB, "Utility SubFab", `製程冷卻水熱交換器 ${hxN} 組`, (g, z, h) => {
+      for (const [zz, cls, sw] of [[z + 9, "pipe chw", 5], [z + 16, "pipe gry", 6], [z + 23, "pipe chw", 3.5]]) {
+        const [x1, y1] = XY(FAB.bx, 14, D, zz), [x2, y2] = XY(FAB.bx, FAB.W - 14, D, zz);
+        g.append(svg("line", { x1, y1, x2, y2, class: cls, "stroke-width": sw }));
+      }
+      const u = unitFor(hxN, 40), n = Math.ceil(hxN / u);
+      const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(ax.pcwHxStandby / u)), rows: 3, x0: 26, wAvail: FAB.W - 60, pitchMax: 44,
+                                bw: 28, bd: 24, bh: 30, z, cls: "k-chw", deco: deco.hx });
+      drawBoxes(g, FAB.bx, boxes);
+      bayLabel(g, FAB.bx, z, 26, 26 + boxes.width, `製程冷卻水熱交換器 ${num(hxN * k)} 組`, "熱交換器");
+      bayLabel(g, FAB.bx, z, FAB.W - 260, FAB.W - 20, "後牆：冰水、排氣主管路", "主管路");
+    });
+
+    // --- Clean SubFab：真空泵、尾氣處理 ---
+    level("csub", FAB, "Clean SubFab", `真空泵 ${num(ax.dryPumps)} 台、尾氣處理 ${num(ax.abatement)} 台`, (g, z, h) => {
+      const uP = unitFor(ax.dryPumps, 120), nP = Math.ceil(ax.dryPumps / uP);
+      const uA = unitFor(ax.abatement, 44), nA = Math.ceil(ax.abatement / uA);
+      const wP = (FAB.W - 60) * .52, wA = (FAB.W - 60) * .44;
+      const pumps = gridBoxes({ n: nP, rows: 6, x0: 24, wAvail: wP, pitchMax: 19, bw: 10, bd: 11, bh: 12, z, cls: "k-pump", deco: deco.pump });
+      const xA = 24 + wP + 20;
+      const abate = gridBoxes({ n: nA, rows: 4, x0: xA, wAvail: wA, pitchMax: 34, bw: 17, bd: 17, bh: 26, z, cls: "k-abate" });
+      for (const b of abate) b.after = (n, bb) => {      // 排氣立管，往上接到潔淨室的機台
+        const [px, py] = XY(FAB.bx, bb.x + bb.w / 2, bb.y + bb.d / 2, bb.z + bb.h);
+        n.append(seg(px, py, px, G - (z + h) - (bb.y + bb.d / 2) * DY, "d-line"));
+      };
+      drawBoxes(g, FAB.bx, pumps.concat(abate));
+      bayLabel(g, FAB.bx, z, 24, 24 + pumps.width, `真空泵 ${num(ax.dryPumps * k)} 台`, "真空泵");
+      bayLabel(g, FAB.bx, z, xA, xA + abate.width, `尾氣處理 ${num(ax.abatement * k)} 台`, "尾氣處理");
+    });
+
+    // --- 潔淨室：製程機台依製程分區 ---
+    const shortName = { etch: "蝕刻", film: "薄膜", diff: "擴散", imp: "植入", cmp: "CMP", wet: "濕式", met: "量測" };
+    const smallKeys = ["etch", "film", "diff", "imp", "cmp", "wet", "met"];
+    const uTool = unitFor(smallKeys.reduce((s, key) => s + tr[key].count, 0), 120);
+    const uEuv = unitFor(tr.euv.count, 12), uDuv = unitFor(tr.duv.count, 15);
+    const bays = [
+      { label: "微影", count: tr.euv.count + tr.duv.count + tr.track.count, parts: [
+        { n: Math.ceil(tr.euv.count / uEuv), rows: 4, bw: 26, bd: 22, bh: 24, cls: "k-euv", deco: deco.euv },
+        { n: Math.ceil(tr.duv.count / uDuv), rows: 5, bw: 17, bd: 16, bh: 17, cls: "k-tool", deco: deco.tool },
+        { n: Math.ceil(tr.track.count / uTool), rows: 5, bw: 13, bd: 14, bh: 13, cls: "k-tool", deco: deco.tool }] },
+      ...smallKeys.map(key => ({ label: shortName[key], count: tr[key].count, parts: [
+        { n: Math.ceil(tr[key].count / uTool), rows: 5, bw: 14, bd: 15, bh: key === "diff" ? 21 : 14, cls: "k-tool", deco: deco.tool }] }))
+    ];
+    const bayGap = 14, partGap = 6;
+    const natW = bays.map(b => b.parts.reduce((s, p) => s + colsOf(p.n, p.rows) * (p.bw + 4), 0) + partGap * (b.parts.length - 1));
+    const fTool = Math.min(1.3, (innerW - bayGap * (bays.length - 1)) / natW.reduce((a, b) => a + b, 0));
+    let lithoRange = [12, 12];
+    level("clean", FAB, "潔淨室", `製程機台 ${num(out.tools.count)} 台`, (g, z, h) => {
+      const boxes = [], labels = [];
+      let x = 12;
+      bays.forEach((bay, bi) => {
+        const x0 = x;
+        bay.parts.forEach((p, pi) => {
+          const wAvail = colsOf(p.n, p.rows) * (p.bw + 4) * fTool;
+          const part = gridBoxes({ n: p.n, rows: p.rows, x0: x, wAvail, pitchMax: (p.bw + 4) * fTool, bw: p.bw * Math.min(1, fTool), bd: p.bd, bh: p.bh, z, cls: p.cls, deco: p.deco });
+          boxes.push(...part);
+          x += wAvail + (pi < bay.parts.length - 1 ? partGap : 0);
+        });
+        labels.push([x0, x, `${bay.label} ${num(bay.count * k)}`, bay.label]);
+        if (bi === 0) lithoRange = [x0 - 6, x + bayGap / 2];
+        x += bayGap;
+      });
+      // 黃光區：微影區的地面與後牆染成黃色
+      g.append(quad("yl", P(FAB.bx, lithoRange[0], 0, z), P(FAB.bx, lithoRange[1], 0, z), P(FAB.bx, lithoRange[1], D, z), P(FAB.bx, lithoRange[0], D, z)),
+               quad("yl", P(FAB.bx, lithoRange[0], D, z), P(FAB.bx, lithoRange[1], D, z), P(FAB.bx, lithoRange[1], D, z + h), P(FAB.bx, lithoRange[0], D, z + h)));
+      drawBoxes(g, FAB.bx, boxes);
+      // 天車軌道與搬運車
+      const [rx1, ry] = XY(FAB.bx, 18, 6, z + h - 9), [rx2] = XY(FAB.bx, xs - 12, 6, z + h - 9);
+      const carts = svg("g", { class: "oht", style: "--dx: 90px" });
+      for (const f of [.12, .38, .64]) carts.append(rect(rx1 + (rx2 - rx1 - 100) * f, ry + 1, 11, 6, "cart"));
+      g.append(seg(rx1, ry, rx2, ry, "rail"), carts);
+      // 人，用來對照尺度
+      for (const px of [lithoRange[1] + 2, xs * .48, xs * .8]) {
+        const [sx, sy] = XY(FAB.bx, px, 3, z);
+        g.append(rect(sx - 1.7, sy - 8, 3.4, 8, "person"), svg("circle", { cx: sx, cy: sy - 9.6, r: 1.9, class: "person" }));
+      }
+      // 回風道的隔牆
+      g.append(quad("shaft", P(FAB.bx, xs, 0, z), P(FAB.bx, xs, D, z), P(FAB.bx, xs, D, z + h), P(FAB.bx, xs, 0, z + h)));
+      for (const [x0, x1, text, short] of labels) bayLabel(g, FAB.bx, z, x0, x1, text, short);
+      bayLabel(g, FAB.bx, z, xs, FAB.W, "回風道", "回風");
+    });
+
+    // --- 天花板夾層：FFU 與乾盤管 ---
+    level("plenum", FAB, "天花板夾層", `FFU ${num(out.ffu.count)} 台`, (g, z, h) => {
+      const area = out.scale.area;
+      const nLitho = area * state.lithoShare * state.covLitho / state.ffuArea;
+      const nOther = area * (1 - state.lithoShare) * state.covOther / state.ffuArea;
+      const uF = unitFor(nLitho + nOther, 230);
+      const zones = [[lithoRange[0] + 4, lithoRange[1] - 2, Math.round(nLitho / uF)], [lithoRange[1] + 4, xs - 8, Math.round(nOther / uF)]];
+      g.append(svg("polygon", { points: [P(FAB.bx, 10, 8, z), P(FAB.bx, xs - 6, 8, z), P(FAB.bx, xs - 6, D - 8, z), P(FAB.bx, 10, D - 8, z)].join(" "), class: "ffu-glow", filter: "url(#hs-blur)" }));
+      for (const [x0, x1, n] of zones) {
+        if (n <= 0) continue;
+        const rows = 6, cols = Math.ceil(n / rows), pitchX = (x1 - x0) / cols, pitchY = (D - 28) / rows;
+        const tw = Math.min(11, pitchX - 1.6), td = Math.min(15, pitchY - 3);
+        for (let i = 0; i < n; i++) {
+          const col = Math.floor(i / rows), row = i % rows, tx = x0 + col * pitchX + (pitchX - tw) / 2, ty = 14 + row * pitchY;
+          g.append(quad("ffu", P(FAB.bx, tx, ty, z + .6), P(FAB.bx, tx + tw, ty, z + .6), P(FAB.bx, tx + tw, ty + td, z + .6), P(FAB.bx, tx, ty + td, z + .6)));
+        }
+      }
+      // 乾盤管沒有公開的單組容量，圖上固定畫三片代表「回風道裡有盤管」，數量看資訊卡
+      const dcc = [0, 1, 2].map(i => ({ x: xs + 12, y: 16 + i * 34, z, w: SHAFT - 26, d: 16, h: 30, cls: "k-air", deco: deco.hx }));
+      drawBoxes(g, FAB.bx, dcc);
+      bayLabel(g, FAB.bx, z, 12, xs - 8, `FFU ${num(out.ffu.count * k)} 台（黃光區全面覆蓋，其餘 ${num(state.covOther * 100)}％）`, `FFU ${num(out.ffu.count * k)} 台`);
+      bayLabel(g, FAB.bx, z, xs, FAB.W, "乾盤管", "DCC");
+    });
+
+    // --- 管線層：外氣空調箱 ---
+    level("mech", FAB, "管線層", `外氣空調箱 MAU ${num(m.total)} 台`, (g, z, h) => {
+      const u = unitFor(m.total, 36), n = Math.ceil(m.total / u);
+      const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(m.standby / u)), rows: 3, x0: 34, wAvail: FAB.W - 70, pitchMax: 66,
+                                bw: 50, bd: 24, bh: 28, z, cls: "k-air", deco: deco.mau });
+      drawBoxes(g, FAB.bx, boxes);
+      bayLabel(g, FAB.bx, z, 34, 34 + boxes.width, `外氣空調箱 MAU：${num(m.run * k)} 台運轉＋${num(m.standby * k)} 台備援`, `MAU ${num(m.total * k)} 台`);
+    });
+
+    // --- 屋頂：排氣洗滌塔與煙囪 ---
+    const stacks = [];
+    level("roof", FAB, "屋頂", `排氣洗滌塔 ${num(ax.scrubbers)} 台`, (g, z) => {
+      const u = unitFor(ax.scrubbers, 45), n = Math.ceil(ax.scrubbers / u);
+      const boxes = gridBoxes({ n, rows: 3, x0: 150, wAvail: FAB.W - 190, pitchMax: 40, bw: 22, bd: 20, bh: 26, z, cls: "k-scrub", deco: deco.scrub });
+      const all = [];
+      boxes.forEach((b, i) => {
+        all.push(b, { x: b.x + b.w / 2 - 2.5, y: b.y + b.d / 2 - 2.5, z: z + b.h, w: 5, d: 5, h: 24, cls: "k-stack" });
+        if (i % 7 === 3) stacks.push(XY(FAB.bx, b.x + b.w / 2, b.y + b.d / 2, z + b.h + 24));
+      });
+      drawBoxes(g, FAB.bx, all);
+      bayLabel(g, FAB.bx, z, 150, 150 + boxes.width, `排氣洗滌塔 ${num(ax.scrubbers * k)} 台`, "洗滌塔");
+    });
+
+    /* ===== 廠務棟 ===== */
+    const lowN = c.lowRun + sb, medN = c.medRun + sb;
+    const plumes = [];
+    level("cub", CUB, "廠務棟機房", `冰水主機 ${num(c.total)} 台、泵 ${num(ax.chwPumps + ax.cwPumps)} 台`, (g, z, h) => {
+      for (const [zz, cls, sw] of [[z + 60, "pipe chw", 5], [z + 70, "pipe cw", 5]]) {
+        const [x1, y1] = XY(CUB.bx, 10, D, zz), [x2, y2] = XY(CUB.bx, CUB.W - 10, D, zz);
+        g.append(svg("line", { x1, y1, x2, y2, class: cls, "stroke-width": sw }));
+      }
+      const uC = unitFor(lowN + medN, 28), uP = unitFor(ax.chwPumps, 12);
+      const parts = [
+        { n: Math.ceil(lowN / uC), nSb: Math.round(sb / uC), rows: 4, bw: 32, bd: 22, bh: 28, cls: "k-chw", deco: deco.chiller },
+        { n: Math.ceil(medN / uC), nSb: Math.round(sb / uC), rows: 4, bw: 32, bd: 22, bh: 28, cls: "k-chw", deco: deco.chiller },
+        { n: Math.ceil(ax.chwPumps / uP), rows: 6, bw: 9, bd: 10, bh: 10, cls: "k-chw", deco: deco.pump },
+        { n: Math.ceil(ax.cwPumps / uP), rows: 6, bw: 9, bd: 10, bh: 10, cls: "k-cw", deco: deco.pump }
+      ];
+      const gap = 10, nat = parts.map(p => colsOf(p.n, p.rows) * (p.bw + 4));
+      const f = Math.min(1.15, (CUB.W - 28 - gap * 3) / nat.reduce((a, b) => a + b, 0));
+      const boxes = [], names = [`低溫 ${num(lowN * k)}`, `中溫 ${num(medN * k)}`, "泵", ""];
+      let x = 14;
+      parts.forEach((p, i) => {
+        const wAvail = nat[i] * f;
+        boxes.push(...gridBoxes({ n: p.n, nSb: p.nSb, rows: p.rows, x0: x, wAvail, pitchMax: (p.bw + 4) * f, bw: p.bw * Math.min(1, f), bd: p.bd, bh: p.bh, z, cls: p.cls, deco: p.deco }));
+        if (names[i]) bayLabel(g, CUB.bx, z, x, x + wAvail + (i === 2 ? gap + nat[3] * f : 0), names[i]);
+        x += wAvail + gap;
+      });
+      drawBoxes(g, CUB.bx, boxes);
+    });
+    level("cubroof", CUB, "廠務棟屋頂", `冷卻水塔 ${num(t.total)} 格`, (g, z) => {
+      const u = unitFor(t.total, 44), n = Math.ceil(t.total / u);
+      const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(t.standby / u)), rows: 4, x0: 14, wAvail: CUB.W - 28, pitchMax: 34, bw: 28, bd: 26, bh: 24, z, cls: "k-cw", deco: deco.tower });
+      boxes.forEach((b, i) => {
+        b.after = (node, bb) => {     // 頂部的風扇筒
+          const [cx, cy] = XY(CUB.bx, bb.x + bb.w / 2, bb.y + bb.d / 2, bb.z + bb.h);
+          node.append(svg("ellipse", { cx, cy, rx: bb.w * .32, ry: bb.w * .14, class: "d-win" }));
+        };
+        if (!b.cls.includes("sb") && i % 5 === 1) plumes.push(XY(CUB.bx, b.x + b.w / 2, b.y + b.d / 2, z + b.h + 4));
+      });
+      drawBoxes(g, CUB.bx, boxes);
+      bayLabel(g, CUB.bx, z, 14, CUB.W - 14, `冷卻水塔：${num(t.run * k)} 格運轉＋${num(t.standby * k)} 格備援`, `冷卻水塔 ${num(t.total * k)} 格`);
+    });
+
+    /* ===== 棟與棟之間的冰水管、氣流、水氣 ===== */
+    const over = svg("g", { "pointer-events": "none" });
+    for (const zz of [52, 64]) {
+      const [x1, y1] = XY(FAB.bx, FAB.W, 80, zz), [x2, y2] = XY(CUB.bx, 0, 80, zz);
+      over.append(svg("line", { x1, y1, x2, y2, class: "pipe chw", "stroke-width": 5 }));
+    }
+    {
+      const [x1, y1] = XY(FAB.bx, FAB.W, 80, 58), [x2, y2] = XY(CUB.bx, 0, 80, 58);
+      over.append(svg("path", { d: `M${x2},${y2}L${x1},${y1}`, class: "flow w", "marker-end": "url(#hs-arr-w)" }));
+    }
+    const fx = x => FAB.bx + x, fy = zz => G - zz;
+    const airPaths = [
+      `M${fx(-52)},${fy(Z.mech + 44)}H${fx(26)}`,                                                          // 外氣進管線層
+      `M${fx(150)},${fy(Z.mech + 8)}V${fy(Z.plenum + 26)}`,                                                // MAU 送風到夾層
+      ...[.3, .52, .74].map(f => `M${fx(xs * f)},${fy(Z.clean + HT.clean - 14)}V${fy(Z.clean + 20)}`),     // FFU 向下送風
+      `M${fx(160)},${fy(Z.csub + HT.csub - 10)}H${fx(xs + SHAFT / 2)}V${fy(Z.plenum + 40)}H${fx(xs - 46)}` // 回風：SubFab → 回風道 → 夾層
+    ];
+    for (const d of airPaths) over.append(svg("path", { d, class: "flow", "marker-end": "url(#hs-arr-a)" }));
+    for (const [px, py] of plumes) for (const delay of [0, 1.7]) {
+      over.append(svg("circle", { cx: px, cy: py - 6, r: 9, class: "plume", filter: "url(#hs-blur-s)", style: `animation-delay:${delay + (px % 7) / 5}s` }));
+    }
+    for (const [px, py] of stacks) over.append(svg("circle", { cx: px, cy: py - 4, r: 5, class: "plume", filter: "url(#hs-blur-s)", style: `animation-delay:${(px % 9) / 4}s` }));
+    root.append(over);
+
+    /* ===== 標註 ===== */
+    const co = svg("g", { "pointer-events": "none" });
+    function callout(i, x, yMid, anchor, title, lines) {
+      const blockH = 16 + 26 * lines.length, top = yMid - blockH / 2;
+      const g = svg("g", { class: "co", style: `--i:${i}` });
+      g.append(svg("text", { x, y: top + 12, "text-anchor": anchor, class: "co-t", text: title }));
+      lines.forEach(([what, value, unit], li) => {
+        g.append(svg("text", { x, y: top + 16 + 26 * (li + 1) - 6, "text-anchor": anchor, class: "co-m" },
+          svg("tspan", { class: "w", text: what + " " }), svg("tspan", { text: value }), svg("tspan", { class: "u", text: " " + unit })));
+      });
+      co.append(g);
+    }
+    const mid = id => G - (Z[id] + HT[id] / 2);
+    const fabCo = [
+      ["usub", "UTILITY SUBFAB", [["製程冷卻水熱交換器", num(hxN * k), "組"]]],
+      ["csub", "CLEAN SUBFAB", [["真空泵", num(ax.dryPumps * k), "台"], ["尾氣處理", num(ax.abatement * k), "台"]]],
+      ["clean", "潔淨室", [["製程機台", num(out.tools.count * k), "台"], ["面積", compact(out.scale.area * k), "m²"]]],
+      ["plenum", "天花板夾層", [["FFU", num(out.ffu.count * k), "台"]]],
+      ["mech", "管線層", [["外氣空調箱 MAU", num(m.total * k), "台"]]]
+    ];
+    fabCo.forEach(([id, title, lines], i) => {
+      callout(i, FAB.bx - 30, mid(id), "end", title, lines);
+      co.append(seg(FAB.bx - 24, mid(id), FAB.bx - 4, mid(id), "co-line"));
+    });
+    callout(5, FAB.bx - 30, G - Z.roof - 22, "end", "屋頂", [["排氣洗滌塔", num(ax.scrubbers * k), "台"]]);
+    co.append(seg(FAB.bx - 24, G - Z.roof - 22, FAB.bx - 4, G - Z.roof - 22, "co-line"));
+    callout(6, CUB.bx + 6, G - Z.cubroof - 96, "start", "廠務棟屋頂", [["冷卻水塔", num(t.total * k), "格"]]);
+    callout(7, CUB.bx + 6, G + 34, "start", "廠務棟機房", [["冰水主機", num(c.total * k), "台"]]);
+    co.append(
+      svg("text", { x: CUB.bx + 190, y: G + 44, class: "co-m" }, svg("tspan", { class: "w", text: "泵 " }), svg("tspan", { text: num((ax.chwPumps + ax.cwPumps) * k) }), svg("tspan", { class: "u", text: " 台" })),
+      svg("text", { x: FAB.bx, y: G + 26, class: "cap", text: "FAB 棟：單一期的剖視，示意圖不依比例" }),
+      svg("text", { x: FAB.bx, y: G + 46, class: "cap", text: k > 1 ? `標註的數字為全園區 ${k} 期合計；圖上的方塊數量是單一期` : "方塊數量依台數繪製，數量多的設備一個方塊代表多台" }));
+    // 圖例：顏色代表系統，外框暗色的方塊是備援機
+    let lx = FAB.bx + 420;
+    for (const [text, color] of [["空氣側", "#5aa9ff"], ["冰水側", "#1fc2aa"], ["冷卻水側", "#ff8f45"], ["製程機台", "#e6ebf2"], ["附屬與排氣", "#8693a8"]]) {
+      co.append(svg("rect", { x: lx, y: G + 16, width: 11, height: 11, rx: 2, fill: color }), svg("text", { x: lx + 16, y: G + 26, class: "cap", text }));
+      lx += 16 + [...text].length * 13 + 16;
+    }
+    co.append(svg("rect", { x: lx, y: G + 16, width: 11, height: 11, rx: 2, fill: "#18212f", stroke: "#9db0c9" }), svg("text", { x: lx + 16, y: G + 26, class: "cap", text: "備援" }));
+    root.append(co);
+
+    if (!fab3d) $("#heroScene").replaceChildren(root);
+    heroIntroDone = true;
+
+    /* ===== 各樓層的設備清單（資訊卡用），數量乘上顯示範圍 ===== */
+    const q = (n, unit) => `${num(n * k)} ${unit}`;
+    heroInfo = {
+      roof: { name: "屋頂", desc: "製程排氣在這裡經洗滌塔處理，再由煙囪排放。", items: [
+        ["排氣洗滌塔", q(ax.scrubbers, "台"), `排氣量 ${compact(ax.exhaustCMH * k)} CMH；單台 ${compact(state.scrubberUnitCMH)} CMH（假設）`, "scrub"]] },
+      mech: { name: "管線層", desc: "各系統的主管線在這一層橫向分配；外氣空調箱沿兩側外牆排列，處理後的外氣往下送進天花板夾層。", items: [
+        ["外氣空調箱 MAU", q(m.total, "台"), `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援；外氣 ${compact(m.oaCMH * k)} CMH`, "mau"],
+        ["冷卻除濕負荷", `${compact(m.coolRT * k)} RT`, `楠梓設計焓 ${num(out.air.oa.h, 1)} kJ/kg`]] },
+      plenum: { name: "天花板夾層", desc: "外氣和循環風在這裡混合，由 FFU 向下送進潔淨室；回風經乾盤管降溫後回到這一層。", items: [
+        ["FFU", q(out.ffu.count, "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`, "ffu"],
+        ["乾盤管 DCC", `${mw(out.dcc.kW * k)} MW`, out.dcc.units == null ? `迎風面積 ${num(Math.round(out.dcc.faceArea * k))} m²；組數未估算` : `${num(out.dcc.units * k)} 組`]] },
+      clean: { name: "潔淨室", desc: "製程機台所在的樓層，依製程分區；黃色是微影的黃光區。", items:
+        [["面積", `${compact(out.scale.area * k)} m²`, `約 ${num(Math.round(out.scale.area * k / 7140))} 座足球場`]]
+          .concat(out.tools.rows.map(r => [r.name, q(r.count, "台"), "", r.key])) },
+      csub: { name: "Clean SubFab", desc: "機台的附屬設備放在正下方，管線穿過樓板接到機台。", items: [
+        ["真空泵", q(ax.dryPumps, "台"), `蝕刻、薄膜、擴散、植入機台每台配 ${num(state.dryPumpsPerTool, 1)} 台（假設）`, "pump"],
+        ["尾氣處理設備", q(ax.abatement, "台"), `蝕刻、薄膜、擴散機台每台配 ${num(state.abatementPerTool, 1)} 台（假設）`, "abate"]] },
+      usub: { name: "Utility SubFab", desc: "廠務系統的主管路與熱交換設備。", items: [
+        ["製程冷卻水熱交換器", q(hxN, "組"), `負荷 ${mw(out.pcw.kW * k)} MW；單組 ${num(state.pcwHxUnitKW)} kW（假設）`, "hx"],
+        ["主管路與配電", "未估算", "冰水、製程冷卻水、排氣、氣體、純水"]] },
+      cub: { name: "廠務棟機房", desc: "冰水主機把熱從冰水搬到冷卻水。", items: [
+        ["低溫冰水主機 5℃", q(lowN, "台"), `${num(c.lowRun * k)} 運轉＋${num(sb * k)} 備援；${compact(c.lowRT * k)} RT`, "chLow"],
+        ["中溫冰水主機 12℃", q(medN, "台"), `${num(c.medRun * k)} 運轉＋${num(sb * k)} 備援；${compact(c.medRT * k)} RT`, "chMed"],
+        ["冰水泵", q(ax.chwPumps, "台"), "每台冰水主機配一台", "chwp"],
+        ["冷卻水泵", q(ax.cwPumps, "台"), "每台冰水主機配一台", "cwp"]] },
+      cubroof: { name: "廠務棟屋頂", desc: "冷卻水塔讓水蒸發，把熱散到大氣。", items: [
+        ["冷卻水塔", q(t.total, "格"), `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備援；排熱 ${mw(t.rejectKW * k)} MW`, "tower"],
+        ["補水（設計尖峰）", `${num(Math.round(t.makeupCMD * k))} CMD`, `出水 ${num(t.cwSupplyT, 1)}℃`]] }
+    };
+    if (fab3d) {      // 3D 場景的廠務棟分兩層樓
+      const [lo, md, cp1, cp2] = heroInfo.cub.items;
+      heroInfo.cubpump = { name: "廠務棟 1 樓", desc: "泵把冰水送往廠房，也把冷卻水送上屋頂的水塔。", items: [cp1, cp2, ["配電盤", "未估算", "只表示位置", "gear"]] };
+      heroInfo.cub = { name: "廠務棟 2 樓", desc: heroInfo.cub.desc, items: [lo, md] };
+    }
+    const plan = layoutPlan(out.scale.area), two = plan.storeys > 1, storeyName = ["（下層）", "（上層）"];
+    const perTool = Object.fromEntries(out.tools.rows.map(r => [r.key, splitCount(r.count, plan)]));
+    const part = { ffu: splitCount(out.ffu.count, plan), pump: splitCount(ax.dryPumps, plan), abate: splitCount(ax.abatement, plan) };
+    if (fab3d && two) for (let i = 1; i >= 0; i--) {
+      const sfx = i ? "2" : "", clone = (id, items) => { heroInfo[id + sfx] = { ...heroInfo[id], name: heroInfo[id].name.replace(/（.層）$/, "") + storeyName[i], items }; };
+      const base = { clean: heroInfo.clean.items, csub: heroInfo.csub.items, plenum: heroInfo.plenum.items };
+      clone("clean", [["面積", `${compact(plan.floors[i].area * k)} m²`, i ? "一層放不下的部分疊到這一層" : ""]].concat(out.tools.rows.map(r => [r.name, q(perTool[r.key][i], "台"), "", r.key]), plan.len - plan.floors[i].len > 8 ? [["預留擴充空間", `${compact((plan.len - plan.floors[i].len) * plan.wid * k)} m²`, "這一層還沒用到的樓板"]] : []));
+      clone("csub", base.csub.map(it => [it[0], q(part[it[3]][i], "台"), it[2], it[3]]));
+      clone("plenum", [["FFU", q(part.ffu[i], "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％`, "ffu"]]);
+    }
+    const floors = floorNames(plan.storeys);
+    if (fab3d) for (const id of Object.keys(floors)) if (heroInfo[id]) heroInfo[id].floor = floors[id];
+    renderHeroCard();
+
+    /* ===== 3D 場景：P1 的模型永遠是單一期（真實台數，一台一個模型）；標籤上的數字跟著顯示範圍 ===== */
+    if (fab3d) {
+      const lithoFfu = out.scale.area * state.lithoShare * state.covLitho / state.ffuArea, sumTools = i => out.tools.rows.reduce((s, r) => s + perTool[r.key][i], 0);
+      const perStorey = fn => Object.assign({}, ...plan.floors.map((_, i) => fn(i, i ? "2" : "", two ? storeyName[i] : "")));
+      // 設備標籤：[名稱, 數量]，數量跟著顯示範圍；依樓層分組
+      const equip = Object.assign({
+        usub: { hx: ["熱交換器", q(hxN, "組")], gear: ["配電盤", "示意"] }, mech: { mau: ["外氣空調箱 MAU", q(m.total, "台")] }, roof: { scrub: ["排氣洗滌塔", q(ax.scrubbers, "台")] },
+        cub: { chLow: ["低溫冰水主機 5℃", q(lowN, "台")], chMed: ["中溫冰水主機 12℃", q(medN, "台")] },
+        cubpump: { chwp: ["冰水泵", q(ax.chwPumps, "台")], cwp: ["冷卻水泵", q(ax.cwPumps, "台")], gear: ["配電盤", "示意"] },
+        cubroof: { tower: ["冷卻水塔", q(t.total, "格")] }
+      }, perStorey((i, s) => ({
+        ["csub" + s]: { pump: ["真空泵", q(part.pump[i], "台")], abate: ["尾氣處理", q(part.abate[i], "台")] },
+        ["clean" + s]: Object.assign({ dcc: ["乾盤管 DCC", "示意"] }, Object.fromEntries(out.tools.rows.map(r => [r.key, [r.name, q(perTool[r.key][i], "台")]]))),
+        ["plenum" + s]: { ffu: ["FFU", q(part.ffu[i], "台")] }
+      })));
+      const info3d = {
+        phases: state.phases, scope: view.scope, equip,
+        plan: { storeys: plan.storeys, len: plan.len, wid: plan.wid },
+        floors: plan.floors.map((fl, i) => ({ len: fl.len, tools: Object.fromEntries(out.tools.rows.map(r => [r.key, perTool[r.key][i]])), ffu: part.ffu[i], ffuLitho: lithoFfu * fl.share, dryPumps: part.pump[i], abatement: part.abate[i] })),
+        pcwHx: hxN, pcwHxStandby: ax.pcwHxStandby,
+        mau: m.total, mauStandby: m.standby, scrubbers: ax.scrubbers,
+        lowN, medN, chillerStandby: sb, chwPumps: ax.chwPumps, cwPumps: ax.cwPumps, towers: t.total, towerStandby: t.standby, towerSide: Math.round(Math.min(15, Math.max(6, Math.sqrt(state.ctCellKW / 80))) * 10) / 10,      // 單格邊長：以每 m² 排熱 80 kW 換算（示意）
+        labels: Object.assign({
+          roof: ["屋頂", `排氣洗滌塔 ${num(ax.scrubbers * k)} 台`],
+          mech: ["管線層", `外氣空調箱 MAU ${num(m.total * k)} 台`],
+          usub: ["UTILITY SUBFAB", `製程冷卻水熱交換器 ${num(hxN * k)} 組`],
+          cub: ["廠務棟 2 樓", `冰水主機 ${num(c.total * k)} 台`],
+          cubpump: ["廠務棟 1 樓", `水泵 ${num((ax.chwPumps + ax.cwPumps) * k)} 台`],
+          cubroof: ["廠務棟屋頂", `冷卻水塔 ${num(t.total * k)} 格`]
+        }, perStorey((i, s, tail) => ({
+          ["plenum" + s]: ["天花板夾層" + tail, `FFU ${num(part.ffu[i] * k)} 台`],
+          ["clean" + s]: ["潔淨室" + tail, `製程機台 ${num(sumTools(i) * k)} 台`],
+          ["csub" + s]: ["CLEAN SUBFAB" + tail, `真空泵 ${num(part.pump[i] * k)} 台、尾氣處理 ${num(part.abate[i] * k)} 台`]
+        })))
+      };
+      const key3d = JSON.stringify(info3d);
+      if (key3d !== fab3dKey) { fab3dKey = key3d; fab3d.update(info3d); }
+    }
+
+    /* ===== 標題與底部的大數字 ===== */
+    // 大標題跟著顯示範圍：單一期是單廠產能，全園區是各期合計
+    const campus = view.scope === "campus", cap = compact(state.wspm * k), total = compact(state.wspm * state.phases), tail = two ? "，單棟兩層潔淨室" : "";
+    $("#hsCap").textContent = cap;
+    $("#hsSub").textContent = campus ? `全園區 ${state.phases} 期合計，單期 ${compact(state.wspm)} 片${tail}` : `單一廠（P1）${tail}；全園區 ${state.phases} 期合計 ${total} 片`;
+    $("#hsCampusBtn").textContent = `全園區（${state.phases} 期）`;
+    for (const b of document.querySelectorAll("[data-scope-btn]")) b.setAttribute("aria-pressed", String(b.dataset.scopeBtn === view.scope));
+    const stats = [
+      ["潔淨室面積", compact(out.scale.area * k), "m²", `約 ${num(Math.round(out.scale.area * k / 7140))} 座足球場`],
+      ["製程機台", num(out.tools.count * k), "台", `其中 EUV ${num(tr.euv.count * k)} 台`],
+      ["FFU", num(out.ffu.count * k), "台", `循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`],
+      ["外氣空調箱 MAU", num(m.total * k), "台", `外氣 ${compact(m.oaCMH * k)} CMH`],
+      ["冰水主機", num(c.total * k), "台", `共 ${compact(c.totalRT * k)} RT`],
+      ["冷卻水塔", num(t.total * k), "格", `排熱 ${mw(t.rejectKW * k)} MW`]
+    ];
+    if (!heroStatNodes.length) {
+      for (let i = 0; i < stats.length; i++) {
+        const l = el("div", { class: "l" }), vText = document.createTextNode(""), unit = el("small"), s = el("div", { class: "s" });
+        $("#heroStats").append(el("div", { class: "hs-stat" }, l, el("div", { class: "v" }, vText, unit), s));
+        heroStatNodes.push({ l, vText, unit, s });
+      }
+    }
+    stats.forEach(([label, value, unit, sub], i) => {
+      const nodes = heroStatNodes[i];
+      nodes.l.textContent = label; nodes.vText.textContent = value; nodes.unit.textContent = unit; nodes.s.textContent = sub;
+    });
+
+    heroSelect = selectLevel;
+    function selectLevel(id, eq = null) {
+      heroSel = id; heroEq = id ? eq : null;
+      if (fab3d) fab3d.select(id, heroEq);
+      for (const [key, node] of Object.entries(levelNodes)) {
+        node.classList.toggle("sel", key === id);
+        node.setAttribute("aria-pressed", String(key === id));
+      }
+      renderHeroCard();
+    }
+  }
+
+  // 左側的樓層按鈕：由屋頂排到最底層，廠務棟另成一組；兩層潔淨室時會多出上層的三個按鈕
+  function renderLevelButtons() {
+    const host = $("#hsLevels"), two = Boolean(heroInfo.clean2), fabLevels = ["roof", "mech", ...(two ? ["plenum2", "clean2", "csub2"] : []), "plenum", "clean", "csub", "usub"];
+    const key = fabLevels.join() + "|" + fabLevels.map(id => heroInfo[id].name).join();
+    if (host.dataset.key !== key) {
+      host.dataset.key = key;
+      const btn = (id, text) => { const b = el("button", { type: "button", "data-level": id, text }); b.addEventListener("click", () => heroSelect(id || null)); return b; };
+      host.replaceChildren(btn("", "全部樓層"), el("hr"), ...fabLevels.map(id => { const b = btn(id, ""); b.append(el("i", { text: heroInfo[id].floor || "" }), heroInfo[id].name.replace(/（.層）$/, "")); return b; }), el("hr"), btn("cubroof", heroInfo.cubroof.name), btn("cub", heroInfo.cub.name), btn("cubpump", heroInfo.cubpump.name));
+    }
+    for (const b of host.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.level === (heroSel || "")));
+  }
+
+  // 右上角：沒選樓層時是六個大數字；選了樓層就換成那一層的設備清單
+  function renderHeroCard() {
+    if (heroSel && !heroInfo[heroSel]) { heroSel = null; heroEq = null; }      // 從兩層變回一層時，上層已經不存在
+    if (fab3d) renderLevelButtons();
+    const card = $("#heroCard"), info = heroSel && heroInfo[heroSel];
+    $("#heroSide").classList.toggle("sel", Boolean(info));
+    if (!info) { card.replaceChildren(); return; }
+    const close = el("button", { type: "button", class: "close", text: "返回" });
+    close.addEventListener("click", () => heroSelect(null));
+    card.replaceChildren(close,
+      el("h3", { text: info.name }), el("p", { text: info.desc }),
+      el("ul", null, ...info.items.map(([name, qty, note, key]) => {
+        const on = Boolean(key) && key === heroEq;
+        const body = [el("span", { text: name }), el("b", { text: qty }), on && EQ_USE[key] ? el("small", { class: "use", text: EQ_USE[key] }) : null, note ? el("small", { text: note }) : null];
+        if (!key || !fab3d) return el("li", null, ...body);
+        // 3D 場景裡：點清單上的設備，擺放的位置會亮起來；再點一次取消
+        const btn = el("button", { type: "button", "data-eq": key, "aria-pressed": String(on) }, ...body);
+        btn.addEventListener("click", e => { heroSelect(heroSel, on ? null : key); if (e.detail) return; const b = card.querySelector(`[data-eq="${key}"]`); if (b) b.focus({ preventScroll: true }); });
+        return el("li", { class: "pick" }, btn);
+      })),
+      fab3d && info.items.some(it => it[3]) ? el("p", { class: "tipline", text: "點設備名稱或模型，標出擺放位置" }) : null);
+  }
+
+  /* ---------- 3 規模 ---------- */
+  function renderScale(out, k) {
+    const FIELD = 105 * 68;                                               // 標準足球場 m²
+    const site = ANCHORS.campus.siteHa / ANCHORS.campusPhases * 1e4 * k;  // 基地：已公布開發面積的五期平均
+    const items = [
+      { name: "總樓地板", note: "估算：潔淨室面積 ÷ 潔淨室佔比", area: out.scale.floorArea * k, cls: "sq-floor" },
+      { name: "基地", note: "公開資料：開發面積的五期平均", area: site, cls: "sq-outline" },
+      { name: "Fab 18 潔淨室", note: "對照：台積電公布每期 5.8 萬 m²", area: ANCHORS.fab18PhaseCleanroomM2 * k, cls: "f-mute" },
+      { name: "潔淨室", note: "月產能 × 每片所需潔淨室面積", area: out.scale.area * k, cls: "f-s1" },
+      { name: "足球場", note: "1 座，105 m × 68 m", area: FIELD, cls: "f-ink2" }
+    ];
+    const W = 720, baseY = 232, gap = 30, maxSide = 200;
+    const sides = items.map(it => Math.sqrt(it.area));
+    const s = Math.min(maxSide / Math.max(...sides), (W - 16 - gap * (items.length - 1)) / sides.reduce((a, b) => a + b, 0));
+    const root = svg("svg", { viewBox: `0 0 ${W} 280`, role: "group", "aria-label": "面積比較圖" });
+    let x = 8;
+    items.forEach((it, i) => {
+      const side = sides[i] * s, cx = x + side / 2;
+      const rect = svg("rect", { x, y: baseY - side, width: side, height: side, rx: it.cls.startsWith("sq") ? 0 : 2, class: it.cls + " hit" });
+      bindTip(rect, () => ({ title: it.name, rows: [["面積", num(Math.round(it.area)) + " m²"]], note: it.note }));
+      root.append(rect,
+        svg("text", { x: cx, y: baseY + 18, "text-anchor": "middle", class: "b", text: it.name }),
+        svg("text", { x: cx, y: baseY + 35, "text-anchor": "middle", class: "t2", text: compact(it.area) + " m²" }));
+      x += side + gap;
+    });
+    root.append(svg("line", { x1: 0, y1: baseY + 0.5, x2: W, y2: baseY + 0.5, class: "axis" }));
+    fig("fig-scale").replaceChildren(root);
+
+    const facts = [
+      ["潔淨室相當於", num(Math.round(out.scale.area * k / FIELD)), "座足球場", "以 105 m × 68 m 的標準球場計。"],
+      ["每片所需潔淨室面積", num(state.areaPerWafer, 2), "m²／片", "Fab 18 三期 16 萬 m²、年產超過 100 萬片，約 1.9 m²／片。"],
+      ["總樓地板是潔淨室的", num(1 / state.crShareOfFloor, 1), "倍", "其餘是管線層、SubFab、廠務與辦公空間。"],
+      ["潔淨室面積相當於基地的", num(out.scale.area * k / site * 100), "％", "基地取已公布開發面積的五期平均，每期約 18 公頃。"]
+    ];
+    $("#scaleFacts").replaceChildren(...facts.map(([dt, v, u, p]) =>
+      el("div", null, el("dt", { text: dt }),
+        el("dd", null, document.createTextNode(v), el("small", { text: u }), el("p", { text: p })))));
+
+    setTable("fig-scale", [{ t: "項目" }, { t: "面積（m²）", n: true }, { t: "說明" }],
+      items.map(it => [it.name, num(Math.round(it.area)), it.note]));
+  }
+
+  /* ---------- 4 製程機台 ---------- */
+  function renderTools(out, k) {
+    const rows = out.tools.rows;
+    const W = 760, rowH = 28, top = 26, x0A = 170, x0B = 480, barMax = 200, thick = 14;
+    const H = top + rows.length * rowH + 6;
+    const maxCount = Math.max(...rows.map(r => r.count)) * k || 1;
+    const maxKW = Math.max(...rows.map(r => r.kW)) * k || 1;
+    const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "各類機台的台數與用電" });
+    root.append(
+      svg("rect", { x: x0A, y: 2, width: 10, height: 10, rx: 2, class: "f-s1" }),
+      svg("text", { x: x0A + 15, y: 11.5, class: "t2 sm", text: "台數" }),
+      svg("rect", { x: x0B, y: 2, width: 10, height: 10, rx: 2, class: "f-s2" }),
+      svg("text", { x: x0B + 15, y: 11.5, class: "t2 sm", text: "用電（MW）" }));
+    rows.forEach((r, i) => {
+      const y = top + i * rowH, cy = y + rowH / 2;
+      const wA = r.count * k / maxCount * barMax, wB = r.kW * k / maxKW * barMax;
+      const tipA = () => ({ title: r.name, rows: [
+        ["台數", num(r.count * k) + " 台"],
+        ...(r.passes == null ? [["規則", "與曝光機一對一"]] : [
+          ["單期每月加工片次", num(Math.round(r.passes))],
+          ["單機每月可加工片次", num(Math.round(r.passes / r.exact))],
+          ["單期未進位的需求", num(r.exact, 1) + " 台"]])] });
+      const tipB = () => ({ title: r.name, rows: [
+        ["用電", num(r.kW * k / 1000, 1) + " MW"], ["單機用電", num(r.unitKW) + " kW"], ["台數", num(r.count * k) + " 台"]] });
+      const hitA = svg("rect", { x: x0A, y, width: x0B - x0A - 20, height: rowH, class: "hitbox hit" });
+      const hitB = svg("rect", { x: x0B, y, width: W - x0B, height: rowH, class: "hitbox hit" });
+      bindTip(hitA, tipA);
+      bindTip(hitB, tipB);
+      root.append(
+        svg("text", { x: 0, y: cy + 4.5, text: r.name }),
+        svg("path", { d: hbar(x0A, cy - thick / 2, wA, thick), class: "f-s1" }),
+        svg("text", { x: x0A + wA + 6, y: cy + 4.5, class: "b", text: num(r.count * k) }),
+        svg("path", { d: hbar(x0B, cy - thick / 2, wB, thick), class: "f-s2" }),
+        svg("text", { x: x0B + wB + 6, y: cy + 4.5, class: "b", text: num(r.kW * k / 1000, 1) }),
+        hitA, hitB);
+    });
+    root.append(
+      svg("line", { x1: x0A - 0.5, y1: top, x2: x0A - 0.5, y2: H - 6, class: "axis" }),
+      svg("line", { x1: x0B - 0.5, y1: top, x2: x0B - 0.5, y2: H - 6, class: "axis" }));
+    fig("fig-tools").replaceChildren(root);
+
+    const byCount = out.tools.kWbyCount * k, byDensity = out.tools.kWbyDensity * k;
+    fig("fig-toolpower").replaceChildren(meterRow({
+      name: "機台用電",
+      sub: `目前空調負荷採用：${state.heatMethod === "tools" ? "機台加總" : "功率密度法"}`,
+      value: byCount, ref: byDensity,
+      figure: `機台加總 ${mw(byCount)} MW`,
+      figSub: `功率密度法 ${mw(byDensity)} MW；加總為其 ${num(byCount / byDensity * 100)}％`
+    }));
+
+    setTable("fig-tools",
+      [{ t: "類別" }, { t: "步驟數", n: true }, { t: "抽樣％", n: true }, { t: "片／時", n: true }, { t: "稼動率％", n: true },
+       { t: "台數", n: true }, { t: "單機 kW", n: true }, { t: "合計 MW", n: true }],
+      rows.map((r, i) => {
+        const t = state.tools[i];
+        return t.perScanner
+          ? [r.name, "—", "—", "—", "—", num(r.count * k), num(t.kW), num(r.kW * k / 1000, 1)]
+          : [r.name, num(t.steps), num(t.sampling * 100), num(t.wph), num(t.util * 100), num(r.count * k), num(t.kW), num(r.kW * k / 1000, 1)];
+      }).concat([["合計", num(out.tools.stepsTotal), "", "", "", num(out.tools.count * k), "", num(out.tools.kWbyCount * k / 1000, 1)]]));
+  }
+
+  /* ---------- 5 垂直斷面 ---------- */
+  function renderSection(out, k) {
+    const c = out.chiller, t = out.tower, m = out.mau, sb = c.standbyEach;
+    const root = svg("svg", { viewBox: "0 0 1010 462", role: "group", "aria-label": "FAB 垂直斷面與機組配置示意圖" });
+    const marker = (id, cls) => svg("marker", { id, viewBox: "0 0 10 10", refX: 8.5, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" },
+      svg("path", { d: "M0,0L10,5L0,10z", class: cls }));
+    const R = (x, y, w, h, cls, extra) => svg("rect", Object.assign({ x, y, width: w, height: h, class: cls }, extra));
+    const L = (pts, cls, mk) => svg("path", { d: "M" + pts.map(p => p.join(",")).join("L"), class: "ln " + cls, "marker-end": mk ? `url(#${mk})` : null });
+    const T = (x, y, text, cls, anchor, transform) => svg("text", { x, y, class: cls || null, "text-anchor": anchor || null, transform: transform || null, text });
+
+    root.append(svg("defs", null, marker("mk-air", "f-s1"), marker("mk-chw", "f-s3"), marker("mk-cw", "f-s2"), marker("mk-exh", "f-ink2")));
+
+    // FAB 棟：由上而下為管線層、天花板夾層、潔淨室、高架地板、Clean SubFab、Utility SubFab；右側是回風道
+    root.append(
+      R(130, 64, 560, 58, "zone"), R(130, 122, 492, 38, "zone"), R(130, 300, 560, 128, "zone"),
+      R(130, 64, 560, 364, "wall"),
+      svg("path", { d: "M130,122H690M130,160H622M622,160V300M130,360H690", class: "sep" }),
+      svg("line", { x1: 134, y1: 296, x2: 620, y2: 296, class: "floor" }));
+    for (let i = 0; i < 18; i++) root.append(R(140 + i * 26.5, 160, 22, 12, "unit"));                    // FFU
+    for (const [x, y, w, h] of [[158, 246, 64, 46], [252, 232, 96, 60], [378, 250, 52, 42], [456, 242, 72, 50], [552, 254, 48, 38]]) {
+      root.append(R(x, y, w, h, "tool", { rx: 2 }));                                                      // 製程機台
+    }
+    root.append(
+      R(150, 74, 130, 40, "unit", { rx: 3 }), T(215, 99, "MAU", "b", "middle"),
+      R(632, 206, 48, 30, "unit", { rx: 3 }), T(656, 225.5, "DCC", "sm b", "middle"),
+      R(430, 378, 120, 34, "unit", { rx: 3 }), T(490, 399.5, "製程冷卻水熱交換", "sm", "middle"));
+
+    // 廠務棟：機房內是冰水主機，屋頂是冷卻水塔
+    root.append(
+      R(770, 330, 220, 98, "zone"), R(770, 330, 220, 98, "wall"),
+      R(786, 372, 84, 44, "unit", { rx: 3 }), R(890, 372, 84, 44, "unit", { rx: 3 }));
+    for (const cx of [810, 880, 950]) {
+      root.append(
+        svg("path", { d: `M${cx - 26},330L${cx - 18},284H${cx + 18}L${cx + 26},330z`, class: "unit" }),
+        R(cx - 10, 276, 20, 8, "unit"),
+        L([[cx, 270], [cx, 250]], "c-s2", "mk-cw"));
+    }
+    root.append(svg("line", { x1: 20, y1: 428.5, x2: 1000, y2: 428.5, class: "axis" }));
+
+    // 流向
+    root.append(
+      L([[28, 94], [148, 94]], "c-s1", "mk-air"),                                  // 外氣進 MAU
+      L([[280, 94], [330, 94], [330, 140]], "c-s1", "mk-air"),                     // MAU 送進天花板夾層
+      ...[237, 363, 443, 540].map(x => L([[x, 216], [x, 286]], "c-s1", "mk-air")), // FFU 向下送風（起點讓開上方的文字）
+      L([[180, 330], [656, 330], [656, 240]], "c-s1", "mk-air"),                   // 地板下回風，進回風道
+      L([[656, 204], [656, 141], [606, 141]], "c-s1", "mk-air"),                   // 過乾盤管後回到夾層
+      L([[300, 346], [60, 346]], "c-ink2", "mk-exh"),                              // 製程排氣
+      L([[786, 394], [728, 394], [728, 40], [215, 40], [215, 72]], "c-s3", "mk-chw"),          // 5℃ 冰水到 MAU
+      L([[932, 416], [932, 423], [712, 423], [712, 221], [682, 221]], "c-s3", "mk-chw"),        // 12℃ 冰水到乾盤管
+      L([[712, 395], [552, 395]], "c-s3", "mk-chw"),                               // 12℃ 冰水到製程冷卻水熱交換
+      L([[490, 378], [490, 298]], "c-s3 thin", "mk-chw"),                          // 製程冷卻水到機台
+      L([[866, 372], [866, 334]], "c-s2", "mk-cw"),                                // 冷卻水去水塔
+      L([[894, 334], [894, 372]], "c-s2", "mk-cw"));                               // 冷卻水回冰水主機
+
+    // 文字
+    root.append(
+      T(130, 448, "FAB 棟", "b"),
+      T(770, 448, `廠務棟：冰水主機共 ${compact(c.totalRT * k)} RT`, "b"),
+      T(138, 80, "管線層", "t2 sm"), T(138, 137, "天花板夾層", "t2 sm"), T(138, 188, "潔淨室", "t2 sm"),
+      T(138, 316, "Clean SubFab", "t2 sm"), T(138, 376, "Utility SubFab", "t2 sm"), T(656, 180, "回風道", "t2 sm", "middle"),
+      T(28, 84, "外氣", "t2 sm"),
+      T(342, 88, `MAU ${num(m.total * k)} 台`, "b"),
+      T(342, 105, `外氣 ${compact(m.oaCMH * k)} CMH；冷卻除濕 ${compact(m.coolRT * k)} RT`, "t2 sm"),
+      T(346, 146, `FFU ${compact(out.ffu.count * k)} 台；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`, "b halo"),
+      T(138, 207, `製程機台 ${num(out.tools.count * k)} 台`, "b halo"),
+      T(614, 192, `乾盤管 ${mw(out.dcc.kW * k)} MW`, "b halo", "end"),
+      T(422, 391, "製程冷卻水", "t2 sm", "end"), T(422, 408, `${mw(out.pcw.kW * k)} MW`, "b", "end"),
+      T(24, 338, "製程排氣", "t2 sm"), T(24, 365, `${mw(out.heat.toolToExh * k)} MW`, "b"),
+      T(742, 190, "5℃ 冰水到 MAU", "t2 sm", "middle", "rotate(-90 742 190)"),
+      T(706, 320, "12℃ 冰水", "t2 sm", "middle", "rotate(-90 706 320)"),
+      T(828, 389, "低溫 5℃", "t2 sm", "middle"), T(828, 407, `${num((c.lowRun + sb) * k)} 台`, "b", "middle"),
+      T(932, 389, "中溫 12℃", "t2 sm", "middle"), T(932, 407, `${num((c.medRun + sb) * k)} 台`, "b", "middle"),
+      T(880, 214, `冷卻水塔 ${num(t.total * k)} 格`, "b", "middle"),
+      T(880, 231, `排熱 ${mw(t.rejectKW * k)} MW 到大氣`, "t2 sm", "middle"));
+
+    // 可互動的區域，畫在最上層
+    const zones = [
+      [130, 64, 492, 58, () => ({ title: "管線層：外氣空調箱 MAU", rows: [
+        ["台數", `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援`],
+        ["外氣量", `${compact(m.oaCMH * k)} CMH（每 m² 潔淨室 ${num(m.oaCMHperM2)} CMH）`],
+        ["冷卻除濕負荷", `${mw(m.coolKW * k)} MW（${compact(m.coolRT * k)} RT）`],
+        ["其中預冷段", `${mw(m.precoolKW * k)} MW`],
+        ["再熱", `${mw(m.reheatKW * k)} MW`],
+        ["冷凝水", `${num(Math.round(m.condensateCMD * k))} CMD`]] })],
+      [130, 122, 492, 50, () => ({ title: "天花板夾層：FFU", rows: [
+        ["台數", `${num(out.ffu.count * k)} 台`],
+        ["平均覆蓋率", `${num(out.ffu.coverage * 100)}％`],
+        ["循環風量", `${num(Math.round(out.ffu.recircFlow * k))} m³/s`],
+        ["風機耗電", `${mw(out.ffu.kW * k)} MW`]] })],
+      [130, 172, 492, 120, () => ({ title: "潔淨室", rows: [
+        ["面積", `${num(Math.round(out.scale.area * k))} m²`],
+        ["製程機台", `${num(out.tools.count * k)} 台`],
+        ["機台用電", `${mw(out.heat.toolKW * k)} MW`],
+        ["其中散到室內", `${mw(out.heat.toolToAir * k)} MW`],
+        ["室內條件", `${num(state.roomT, 1)}℃／${num(state.roomRH)}％`]] })],
+      [622, 122, 68, 178, () => ({ title: "回風道：乾盤管 DCC", rows: [
+        ["負荷", `${mw(out.dcc.kW * k)} MW（${compact(out.dcc.RT * k)} RT）`],
+        ["循環風過盤管溫升", `${num(out.dcc.recircDeltaT, 1)}℃`],
+        ["盤管迎風面積", `${num(Math.round(out.dcc.faceArea * k))} m²`],
+        ["組數", out.dcc.units == null ? "未指定單組容量" : `${num(out.dcc.units * k)} 組`]] })],
+      [130, 300, 560, 60, () => ({ title: "Clean SubFab：機台附屬設備與排氣", rows: [
+        ["隨製程排氣離開的熱", `${mw(out.heat.toolToExh * k)} MW`]],
+        note: "真空泵、尾氣處理等附屬設備放在這一層；排氣經洗滌設備處理後排放。" })],
+      [130, 360, 560, 68, () => ({ title: "Utility SubFab：製程冷卻水", rows: [
+        ["負荷", `${mw(out.pcw.kW * k)} MW（${compact(out.pcw.RT * k)} RT）`]],
+        note: "機台的冷卻水在這一層和中溫冰水換熱。" })],
+      [770, 330, 220, 98, () => ({ title: "冰水主機", rows: [
+        ["低溫 5℃", `${num(c.lowRun * k)}＋${num(sb * k)} 台，${compact(c.lowRT * k)} RT`],
+        ["中溫 12℃", `${num(c.medRun * k)}＋${num(sb * k)} 台，${compact(c.medRT * k)} RT`],
+        ["壓縮機耗電", `${mw(c.kW * k)} MW`],
+        ["冰水流量", `${num(Math.round((c.chwFlowLow + c.chwFlowMed) * k))} L/s`]] })],
+      [770, 200, 220, 130, () => ({ title: "冷卻水塔", rows: [
+        ["格數", `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備援`],
+        ["排熱量", `${mw(t.rejectKW * k)} MW`],
+        ["冷卻水量", `${compact(t.cwFlowCMH * k)} CMH`],
+        ["出水／回水", `${num(t.cwSupplyT, 1)}℃／${num(t.cwReturnT, 1)}℃`],
+        ["補水（設計尖峰）", `${num(Math.round(t.makeupCMD * k))} CMD`]] })]
+    ];
+    for (const [x, y, w, h, tipFn] of zones) {
+      const z = R(x, y, w, h, "hitbox hit");
+      bindTip(z, tipFn);
+      root.append(z);
+    }
+    fig("fig-section").replaceChildren(root);
+
+    setTable("fig-section", [{ t: "位置" }, { t: "機組" }, { t: "數量", n: true }, { t: "負荷或流量", n: true }], [
+      ["管線層", "外氣空調箱 MAU", `${num(m.total * k)} 台`, `${mw(m.coolKW * k)} MW`],
+      ["天花板夾層", "FFU", `${num(out.ffu.count * k)} 台`, `${num(Math.round(out.ffu.recircFlow * k))} m³/s`],
+      ["潔淨室", "製程機台", `${num(out.tools.count * k)} 台`, `${mw(out.heat.toolKW * k)} MW`],
+      ["回風道", "乾盤管 DCC", out.dcc.units == null ? "—" : `${num(out.dcc.units * k)} 組`, `${mw(out.dcc.kW * k)} MW`],
+      ["Utility SubFab", "製程冷卻水熱交換", "—", `${mw(out.pcw.kW * k)} MW`],
+      ["廠務棟", "低溫冰水主機 5℃", `${num((c.lowRun + sb) * k)} 台`, `${num(Math.round(c.lowRT * k))} RT`],
+      ["廠務棟", "中溫冰水主機 12℃", `${num((c.medRun + sb) * k)} 台`, `${num(Math.round(c.medRT * k))} RT`],
+      ["廠務棟屋頂", "冷卻水塔", `${num(t.total * k)} 格`, `${mw(t.rejectKW * k)} MW`]
+    ]);
+  }
+
+  /* ---------- 6 機組數量 ---------- */
+  // 數量太多時一格代表多台，讓方格數不超過 200
+  function niceUnit(n) {
+    for (const u of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) if (n / u <= 200) return u;
+    return 10000;
+  }
+  function renderUnits(out, k) {
+    const c = out.chiller, sb = c.standbyEach;
+    const cards = [
+      { label: "FFU", unitName: "台", color: "var(--series-1)", run: out.ffu.count * k, standby: 0,
+        cap: `${num(state.ffuArea, 2)} m²`, need: `濾網 ${num(Math.round(out.ffu.filterArea * k))} m²`,
+        sub: `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s` },
+      { label: "外氣空調箱 MAU", unitName: "台", color: "var(--series-1)", run: out.mau.run * k, standby: out.mau.standby * k,
+        cap: `${num(state.mauUnitCMH)} CMH`, need: `${num(Math.round(out.mau.oaCMH * k))} CMH`,
+        sub: `外氣 ${compact(out.mau.oaCMH * k)} CMH；單台 ${compact(state.mauUnitCMH)} CMH` },
+      { label: "低溫冰水主機（5℃）", unitName: "台", color: "var(--series-3)", run: c.lowRun * k, standby: sb * k,
+        cap: `${num(state.chillerUnitRT)} RT`, need: `${num(Math.round(c.lowRT * k))} RT`,
+        sub: `負荷 ${compact(c.lowRT * k)} RT；單台 ${num(state.chillerUnitRT)} RT` },
+      { label: "中溫冰水主機（12℃）", unitName: "台", color: "var(--series-3)", run: c.medRun * k, standby: sb * k,
+        cap: `${num(state.chillerUnitRT)} RT`, need: `${num(Math.round(c.medRT * k))} RT`,
+        sub: `負荷 ${compact(c.medRT * k)} RT；單台 ${num(state.chillerUnitRT)} RT` },
+      { label: "冷卻水塔", unitName: "格", color: "var(--series-2)", run: out.tower.run * k, standby: out.tower.standby * k,
+        cap: `${num(state.ctCellKW)} kW`, need: `${num(Math.round(out.tower.rejectKW * k))} kW`,
+        sub: `排熱 ${mw(out.tower.rejectKW * k)} MW；單格 ${num(state.ctCellKW)} kW` }
+    ];
+    fig("fig-units").replaceChildren(...cards.map(cd => {
+      const total = cd.run + cd.standby, u = niceUnit(total);
+      const grid = el("div", { class: "ua-grid", style: `--c:${cd.color}`, role: "img",
+        "aria-label": `${cd.label}：${num(cd.run)} 運轉${cd.standby ? `，${num(cd.standby)} 備援` : ""}` });
+      const nRun = Math.max(1, Math.round(cd.run / u));
+      const nSb = cd.standby ? Math.max(1, Math.round(cd.standby / u)) : 0;
+      for (let i = 0; i < nRun; i++) grid.append(el("i"));
+      for (let i = 0; i < nSb; i++) grid.append(el("i", { class: "sb" }));
+      return el("div", { class: "ua" },
+        el("div", { class: "ua-label", text: cd.label }),
+        el("div", { class: "ua-value" }, document.createTextNode(num(total)),
+          el("small", { text: cd.unitName + (cd.standby ? `（${num(cd.run)} 運轉＋${num(cd.standby)} 備援）` : "") })),
+        el("div", { class: "ua-sub", text: cd.sub + (u > 1 ? `；每格代表 ${num(u)} ${cd.unitName}` : "") }),
+        grid);
+    }));
+    setTable("fig-units",
+      [{ t: "機組" }, { t: "運轉", n: true }, { t: "備援", n: true }, { t: "合計", n: true }, { t: "單機容量", n: true }, { t: "需求", n: true }],
+      cards.map(cd => [cd.label, num(cd.run), num(cd.standby), num(cd.run + cd.standby), cd.cap, cd.need]));
+  }
+
+  /* ---------- 7 熱流 ---------- */
+  function renderSankey(out, k) {
+    const h = out.heat, m = out.mau, c = out.chiller;
+    const elecLow = c.lowRT * state.kWperRT_low, elecMed = c.medRT * state.kWperRT_med;
+    const nodeDefs = [   // [代號, 欄, 名稱]
+      ["sAir", 0, "機台散到室內"], ["sFfu", 0, "FFU 風機"], ["sLight", 0, "照明與雜項"], ["sPcw", 0, "機台進冷卻水"],
+      ["sOa", 0, "外氣降溫除濕"], ["sExh", 0, "機台隨排氣"],
+      ["cDcc", 1, "乾盤管 DCC"], ["cPcw", 1, "製程冷卻水"], ["cPre", 1, "MAU 預冷盤管"], ["cDeep", 1, "MAU 除濕盤管"],
+      // 壓縮機耗電排在兩種冰水之間，往上、往下各接一台主機，帶才不會交叉
+      ["wMed", 2, "中溫冰水 12℃"], ["eComp", 2, "壓縮機耗電"], ["wLow", 2, "低溫冰水 5℃"],
+      ["chMed", 3, "中溫冰水主機"], ["chLow", 3, "低溫冰水主機"],
+      ["tower", 4, "冷卻水塔"], ["atm", 5, "大氣"]
+    ];
+    const linkDefs = [   // [從, 到, kW, 類別]
+      ["sAir", "cDcc", h.toolToAir, "air"], ["sFfu", "cDcc", h.ffuKW, "air"], ["sLight", "cDcc", h.lightKW, "air"],
+      ["sPcw", "cPcw", h.toolToPCW, "chw"], ["sOa", "cPre", m.precoolKW, "air"], ["sOa", "cDeep", m.deepKW, "air"],
+      ["cDcc", "wMed", out.dcc.kW, "chw"], ["cPcw", "wMed", out.pcw.kW, "chw"], ["cPre", "wMed", m.precoolKW, "chw"],
+      ["cDeep", "wLow", m.deepKW, "chw"],
+      ["wMed", "chMed", c.medKW, "chw"], ["wLow", "chLow", c.lowKW, "chw"],
+      ["eComp", "chMed", elecMed, "elec"], ["eComp", "chLow", elecLow, "elec"],
+      ["chMed", "tower", c.medKW + elecMed, "cw"], ["chLow", "tower", c.lowKW + elecLow, "cw"],
+      ["tower", "atm", out.tower.rejectKW, "cw"], ["sExh", "atm", h.toolToExh, "exh"]
+    ];
+    const links = linkDefs.filter(l => l[2] * k > 0.5).map(([s, t, v, kind]) => ({ s, t, v: v * k, kind }));
+    const nodes = new Map(nodeDefs.map(([id, col, name]) => [id, { id, col, name, vin: 0, vout: 0, lin: [], lout: [] }]));
+    for (const l of links) {
+      const s = nodes.get(l.s), t = nodes.get(l.t);
+      s.vout += l.v; s.lout.push(l); t.vin += l.v; t.lin.push(l);
+    }
+    const used = [...nodes.values()].filter(n => n.vin + n.vout > 0);
+    for (const n of used) n.v = Math.max(n.vin, n.vout);
+
+    // 版面：每一欄的節點由上往下排，欄高置中；所有欄共用同一個比例尺
+    const W = 980, H = 452, top = 30, bottom = 8, nodeW = 10, pad = 16, left = 118, right = 100;
+    const usable = H - top - bottom;
+    const cols = [0, 1, 2, 3, 4, 5].map(ci => used.filter(n => n.col === ci));
+    const colX = ci => left + ci * (W - left - right - nodeW) / 5;
+    const scale = Math.min(...cols.filter(cn => cn.length).map(cn => (usable - pad * (cn.length - 1)) / cn.reduce((s, n) => s + n.v, 0)));
+    for (const cn of cols) {
+      const colH = cn.reduce((s, n) => s + Math.max(1.5, n.v * scale), 0) + pad * (cn.length - 1);
+      let y = top + (usable - colH) / 2;
+      for (const n of cn) { n.x = colX(n.col); n.h = Math.max(1.5, n.v * scale); n.y = y; y += n.h + pad; }
+    }
+    for (const n of used) {
+      n.lout.sort((a, b) => nodes.get(a.t).y - nodes.get(b.t).y);
+      n.lin.sort((a, b) => nodes.get(a.s).y - nodes.get(b.s).y);
+      let yo = n.y; for (const l of n.lout) { l.y0 = yo; yo += l.v * scale; }
+      let yi = n.y; for (const l of n.lin) { l.y1 = yi; yi += l.v * scale; }
+    }
+
+    const kindCls = { air: "f-s1", chw: "f-s3", cw: "f-s2", elec: "f-ink2", exh: "f-ink2" };
+    const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "熱流圖" });
+    ["熱源", "承接設備", "冰水系統", "冰水主機", "冷卻水塔", "大氣"].forEach((txt, ci) => root.append(
+      svg("text", { x: ci === 0 ? colX(0) + nodeW : colX(ci), y: 12, class: "t2 sm", "text-anchor": ci === 0 ? "end" : "start", text: txt })));
+    // 跨越多欄的帶先畫，短的蓋在上面
+    const span = l => nodes.get(l.t).col - nodes.get(l.s).col;
+    for (const l of [...links].sort((a, b) => span(b) - span(a))) {
+      const s = nodes.get(l.s), t = nodes.get(l.t), th = Math.max(1, l.v * scale);
+      const xa = s.x + nodeW, xb = t.x, xm = (xa + xb) / 2;
+      const d = `M${xa},${l.y0}C${xm},${l.y0} ${xm},${l.y1} ${xb},${l.y1}L${xb},${l.y1 + th}C${xm},${l.y1 + th} ${xm},${l.y0 + th} ${xa},${l.y0 + th}Z`;
+      const band = svg("path", { d, class: `sk-link hit ${kindCls[l.kind]}` });
+      bindTip(band, () => ({ title: `${s.name} → ${t.name}`, rows: [["熱量", `${mw(l.v)} MW`], ["相當於", `${num(Math.round(l.v / 3.517))} RT`]] }));
+      root.append(band);
+    }
+    for (const n of used) {
+      const first = n.col === 0;
+      const label = svg("text", { x: first ? n.x - 6 : n.x + nodeW + 6, y: n.y + n.h / 2 + 4.5, "text-anchor": first ? "end" : "start", class: "halo" },
+        svg("tspan", { class: "b", text: n.name }), svg("tspan", { dx: 6, class: "t2", text: mw(n.v) }));
+      root.append(svg("rect", { x: n.x, y: n.y, width: nodeW, height: n.h, rx: 1.5, class: "sk-node" }), label);
+    }
+    fig("fig-sankey").replaceChildren(root);
+
+    setTable("fig-sankey", [{ t: "從" }, { t: "到" }, { t: "MW", n: true }, { t: "RT", n: true }],
+      links.map(l => [nodes.get(l.s).name, nodes.get(l.t).name, num(l.v / 1000, 1), num(Math.round(l.v / 3.517))]));
+  }
+
+  /* ---------- 8 楠梓外氣 ---------- */
+  function renderClimate(out, k) {
+    const d = SITE.cooling[state.designPct], t = out.tower, fc = out.freeCooling, a = out.air;
+    const totalHours = SITE.wbBins.reduce((s, b) => s + b[1], 0);
+    const baseWb = 29.4 - state.ctApproach;                 // 冷卻水要達到講義基準 29.4℃ 所需的濕球
+    const gapT = t.cwSupplyT - 29.4;
+    const tiles = [
+      { label: "冷卻水出水溫度", value: num(t.cwSupplyT, 1), unit: "℃",
+        sub: `設計濕球 ${num(d.wb, 1)}℃ ＋ 趨近溫度 ${num(state.ctApproach, 1)}℃` },
+      { label: gapT >= 0 ? "比講義的效率基準高" : "比講義的效率基準低", value: num(Math.abs(gapT), 1), unit: "℃",
+        sub: "講義 HVAC p25 以入冷凝器 29.4℃ 為基準" },
+      { label: "冷卻水可達 29.4℃ 的時數", value: num(Math.round(fc.hoursLectureBaseline)), unit: "小時／年",
+        sub: `全年的 ${num(fc.hoursLectureBaseline / totalHours * 100)}％；濕球需低於 ${num(baseWb, 1)}℃` },
+      { label: "可預冷 18℃ 冰水回水", value: num(Math.round(fc.hoursReturn)), unit: "小時／年",
+        sub: `濕球需低於 ${num(fc.wbLimitReturn, 1)}℃` },
+      { label: "可直接供應 12℃ 冰水", value: num(Math.round(fc.hoursMed)), unit: "小時／年",
+        sub: `濕球需低於 ${num(fc.wbLimitMed, 1)}℃` },
+      { label: "MAU 年平均負荷", value: num(out.mau.coolAvgKW / out.mau.coolKW * 100), unit: "％",
+        sub: `相對設計尖峰；年平均外氣焓 ${num(SITE.meanH, 1)} kJ/kg` }
+    ];
+    $("#climateTiles").replaceChildren(...tiles.map(tl =>
+      el("div", { class: "tile" },
+        el("div", { class: "tile-label" }, el("span", { text: tl.label })),
+        el("div", { class: "tile-value" }, document.createTextNode(tl.value), el("span", { class: "tile-unit", text: tl.unit })),
+        el("div", { class: "tile-sub", text: tl.sub }))));
+
+    // --- 濕球溫度的年小時分布 ---
+    {
+      const W = 600, H = 300, ml = 46, mr = 14, mt = 46, mb = 40;
+      const pw = W - ml - mr, ph = H - mt - mb, x0 = 6, x1 = 31, yMax = 1250, bw = pw / (x1 - x0) - 2;
+      const X = v => ml + (v - x0) / (x1 - x0) * pw, Y = v => mt + ph - v / yMax * ph;
+      const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "外氣濕球溫度的年小時分布" });
+      for (const v of [0, 250, 500, 750, 1000, 1250]) root.append(
+        svg("line", { x1: ml, y1: Y(v) + 0.5, x2: W - mr, y2: Y(v) + 0.5, class: v === 0 ? "axis" : "grid" }),
+        svg("text", { x: ml - 6, y: Y(v) + 4, "text-anchor": "end", class: "t2 sm", text: num(v) }));
+      for (let v = 6; v <= 30; v += 2) root.append(svg("text", { x: X(v), y: H - mb + 16, "text-anchor": "middle", class: "t2 sm", text: v }));
+      root.append(
+        svg("text", { x: ml + pw / 2, y: H - 6, "text-anchor": "middle", class: "t2 sm", text: "外氣濕球溫度（℃）" }),
+        svg("text", { x: 0, y: 12, class: "t2 sm", text: "年小時數" }));
+      const hits = [];
+      let cum = 0;
+      const tableRows = [];
+      for (const [lo, hrs] of SITE.wbBins) {
+        cum += hrs;
+        tableRows.push([`${lo}～${lo + 1}℃`, num(hrs, 1), num(cum, 1)]);
+        root.append(svg("path", { d: vbar(X(lo) + 1, Y(0), bw, hrs / yMax * ph), class: lo + 0.5 < fc.wbLimitReturn ? "f-s1" : "f-mute" }));
+        const hit = svg("rect", { x: X(lo), y: mt, width: pw / (x1 - x0), height: ph, class: "hitbox hit" });
+        bindTip(hit, () => ({ title: `濕球 ${lo}～${lo + 1}℃`, rows: [["年小時數", `${num(hrs, 1)} 小時`], ["佔全年", `${num(hrs / totalHours * 100, 1)}％`]] }), false);
+        hits.push(hit);
+      }
+      const refs = [
+        { v: fc.wbLimitReturn, text: `預冷回水門檻 ${num(fc.wbLimitReturn, 1)}℃`, row: 0, anchor: "start" },
+        { v: baseWb, text: `冷卻水達 29.4℃ 的門檻 ${num(baseWb, 1)}℃`, row: 1, anchor: "end" },
+        { v: d.wb, text: `設計濕球 ${num(d.wb, 1)}℃`, row: 0, anchor: "end" }
+      ];
+      for (const r of refs) {
+        if (r.v < x0 || r.v > x1) continue;
+        const ly = 14 + r.row * 16;
+        root.append(
+          svg("line", { x1: X(r.v), y1: ly + 5, x2: X(r.v), y2: Y(0), class: "refline" }),
+          svg("text", { x: X(r.v) + (r.anchor === "start" ? 5 : -5), y: ly, "text-anchor": r.anchor, class: "sm halo", text: r.text }));
+      }
+      root.append(...hits);
+      fig("fig-wb").replaceChildren(root);
+      setTable("fig-wb", [{ t: "濕球區間" }, { t: "年小時數", n: true }, { t: "累計", n: true }], tableRows);
+    }
+
+    // --- MAU 的空氣處理路徑（焓濕圖）---
+    {
+      const PSY = window.FabModel.PSY, P = SITE.pressure_kPa;
+      const W = 420, H = 300, ml = 42, mr = 16, mt = 20, mb = 40;
+      const pw = W - ml - mr, ph = H - mt - mb, t0 = 5, t1 = 36, gMax = 28;
+      const X = v => ml + (v - t0) / (t1 - t0) * pw, Y = g => mt + ph - g / gMax * ph;
+      const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "MAU 的空氣處理路徑" });
+      for (const g of [0, 7, 14, 21, 28]) root.append(
+        svg("line", { x1: ml, y1: Y(g) + 0.5, x2: W - mr, y2: Y(g) + 0.5, class: g === 0 ? "axis" : "grid" }),
+        svg("text", { x: ml - 6, y: Y(g) + 4, "text-anchor": "end", class: "t2 sm", text: g }));
+      for (let v = 5; v <= 35; v += 5) root.append(svg("text", { x: X(v), y: H - mb + 16, "text-anchor": "middle", class: "t2 sm", text: v }));
+      root.append(
+        svg("text", { x: ml + pw / 2, y: H - 6, "text-anchor": "middle", class: "t2 sm", text: "乾球溫度（℃）" }),
+        svg("text", { x: 0, y: 10, class: "t2 sm", text: "含濕量（g/kg）" }));
+      const sat = [];
+      for (let T = t0; T <= t1 + 1e-9; T += 0.5) { const g = PSY.Wsat(T, P) * 1000; if (g <= gMax) sat.push(`${X(T).toFixed(1)},${Y(g).toFixed(1)}`); }
+      root.append(svg("path", { d: "M" + sat.join("L"), class: "satline" }),
+        svg("text", { x: X(26) - 6, y: Y(PSY.Wsat(26, P) * 1000) - 6, "text-anchor": "end", class: "t2 sm", text: "飽和線" }));
+
+      const supplyT = Math.max(state.mauSupplyT, a.off.T);
+      const hasPre = state.precoolOn && a.pre.T < a.oa.T - 1e-9;
+      const pts = [
+        { name: "外氣", T: a.oa.T, W: a.oa.W, lx: -8, ly: -8, anchor: "end" },
+        ...(hasPre ? [{ name: "預冷後", T: a.pre.T, W: a.pre.W, lx: 9, ly: 14, anchor: "start" }] : []),
+        { name: "除濕後", T: a.off.T, W: a.off.W, lx: -6, ly: -9, anchor: "end" },
+        { name: "送風", T: supplyT, W: a.off.W, lx: 0, ly: 19, anchor: "middle" }
+      ];
+      root.append(svg("path", { d: "M" + pts.map(p => `${X(p.T).toFixed(1)},${Y(p.W * 1000).toFixed(1)}`).join("L"), class: "pline c-s1" }));
+      const room = { name: "室內", T: a.room.T, W: a.room.W, lx: 9, ly: 4, anchor: "start", hollow: true };
+      for (const p of [...pts, room]) {
+        const cx = X(p.T), cy = Y(p.W * 1000);
+        const dot = svg("circle", { cx, cy, r: 5, class: (p.hollow ? "dot-hollow" : "dot f-s1") + " hit" });
+        bindTip(dot, () => ({ title: p.name, rows: [
+          ["乾球", `${num(p.T, 1)}℃`], ["含濕量", `${num(p.W * 1000, 1)} g/kg`], ["焓", `${num(PSY.h(p.T, p.W), 1)} kJ/kg`]] }));
+        root.append(dot, svg("text", { x: cx + p.lx, y: cy + p.ly, "text-anchor": p.anchor, class: "sm halo",
+          text: p.hollow ? `${p.name} ${num(p.T, 1)}℃／${num(state.roomRH)}％` : `${p.name} ${num(p.T, 1)}℃` }));
+      }
+      fig("fig-psy").replaceChildren(root);
+      setTable("fig-psy", [{ t: "過程" }, { t: "焓差（kJ/kg）", n: true }, { t: "負荷（MW）", n: true }, { t: "由誰承擔" }], [
+        ["預冷：外氣 → 預冷後", num(a.oa.h - a.pre.h, 1), mw(out.mau.precoolKW * k), "中溫冰水（18℃ 回水）"],
+        ["除濕：預冷後 → 除濕後", num(a.pre.h - a.off.h, 1), mw(out.mau.deepKW * k), "低溫冰水 5℃"],
+        ["再熱：除濕後 → 送風", num((1.006 + 1.86 * a.room.W) * (supplyT - a.off.T), 1), mw(out.mau.reheatKW * k), "溫水或熱回收"]
+      ]);
+    }
+  }
+
+  /* ---------- 9 校核 ---------- */
+  function renderChecks(out, k) {
+    const A = ANCHORS, lit = A.lit, ck = out.checks, e = out.elec;
+    const refRT = lit.rtPerM2 * (A.phasePowerKW / out.scale.area) / lit.kwPerM2;   // 文獻值依本廠用電密度放大
+    const ratio = (v, r) => `模型為其 ${num(v / r * 100)}％`;
+    const rows = [
+      { name: "冰水密度", sub: "文獻 0.434 RT/m²，依環評用電密度放大", value: ck.rtPerM2, ref: refRT,
+        figure: `${num(ck.rtPerM2, 2)} RT/m²`, figSub: `參考 ${num(refRT, 2)}；${ratio(ck.rtPerM2, refRT)}` },
+      { name: "外氣量", sub: "文獻的製程排氣量", value: ck.oaCMHperM2, refRange: lit.oaCMHperM2,
+        figure: `${num(ck.oaCMHperM2)} CMH/m²`, figSub: `參考範圍 ${lit.oaCMHperM2[0]}～${lit.oaCMHperM2[1]}` },
+      { name: "製程機台數", sub: "文獻是成熟製程的量級", value: ck.toolsPer10k, refRange: lit.toolsPer10k,
+        figure: `${num(ck.toolsPer10k)} 台／萬片`, figSub: `參考範圍 ${lit.toolsPer10k[0]}～${lit.toolsPer10k[1]}` },
+      { name: "機台用電（加總法）", sub: "對照功率密度法", value: out.tools.kWbyCount * k, ref: out.tools.kWbyDensity * k,
+        figure: `${mw(out.tools.kWbyCount * k)} MW`, figSub: `參考 ${mw(out.tools.kWbyDensity * k)} MW；${ratio(out.tools.kWbyCount, out.tools.kWbyDensity)}` },
+      { name: "有建模的用電", sub: "對照環評的用電上限", value: e.modeled * k, ref: A.phasePowerKW * k,
+        figure: `${mw(e.modeled * k)} MW`, figSub: `參考 ${mw(A.phasePowerKW * k)} MW；${ratio(e.modeled, A.phasePowerKW)}` },
+      { name: "水塔年平均蒸發量", sub: "對照環評的用水減污水", value: out.avg.evapCMD * k, ref: A.phaseLossCMD * k,
+        figure: `${num(Math.round(out.avg.evapCMD * k))} CMD`, figSub: `參考 ${num(A.phaseLossCMD * k)} CMD；${ratio(out.avg.evapCMD, A.phaseLossCMD)}` },
+      { name: "水塔補水（設計尖峰）", sub: "對照環評的平均日用水", value: out.tower.makeupCMD * k, ref: A.phaseWaterCMD * k,
+        figure: `${num(Math.round(out.tower.makeupCMD * k))} CMD`, figSub: `參考 ${num(A.phaseWaterCMD * k)} CMD；${ratio(out.tower.makeupCMD, A.phaseWaterCMD)}` }
+    ];
+    fig("fig-checks").replaceChildren(el("div", { class: "meters" }, ...rows.map(meterRow)));
+
+    const parts = [["製程機台", e.tools], ["冰水主機", e.chillers], ["冰水泵", e.chwPump], ["冷卻水泵", e.cwPump], ["FFU", e.ffu],
+                   ["MAU 風機", e.mauFan], ["冷卻水塔風機", e.ctFan], ["照明與雜項", e.lighting]]
+      .map(([name, v]) => ({ name, v: v * k })).sort((p, q) => q.v - p.v);
+    const total = e.modeled * k;
+    const W = 640, rowH = 26, x0 = 120, barMax = 400, thick = 14, H = parts.length * rowH + 8;
+    const vMax = Math.max(...parts.map(p => p.v)) || 1;
+    const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "有建模的用電組成" });
+    parts.forEach((p, i) => {
+      const y = 4 + i * rowH, cy = y + rowH / 2, w = p.v / vMax * barMax;
+      const hit = svg("rect", { x: x0, y, width: W - x0, height: rowH, class: "hitbox hit" });
+      bindTip(hit, () => ({ title: p.name, rows: [["用電", `${num(p.v / 1000, 1)} MW`], ["佔有建模用電", `${num(p.v / total * 100, 1)}％`]] }));
+      root.append(
+        svg("text", { x: 0, y: cy + 4.5, text: p.name }),
+        svg("path", { d: hbar(x0, cy - thick / 2, w, thick), class: "f-s1" }),
+        svg("text", { x: x0 + w + 6, y: cy + 4.5, class: "b", text: num(p.v / 1000, 1) }),
+        hit);
+    });
+    root.append(svg("line", { x1: x0 - 0.5, y1: 4, x2: x0 - 0.5, y2: H - 4, class: "axis" }));
+    fig("fig-elec").replaceChildren(root);
+    setTable("fig-elec", [{ t: "項目" }, { t: "MW", n: true }, { t: "佔比％", n: true }],
+      parts.map(p => [p.name, num(p.v / 1000, 1), num(p.v / total * 100, 1)])
+        .concat([["有建模的合計", num(total / 1000, 1), "100"], ["環評用電上限", num(A.phasePowerKW * k / 1000, 1), "—"]]));
+  }
+
+  /* ---------- 重算與重繪 ---------- */
+  let pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => { pending = false; render(); });
+  }
+  function render() {
+    const out = computeModel(state);
+    const k = view.scope === "campus" ? state.phases : 1;
+    hideTip();
+    renderHero(out, k);
+    renderTarget(out);
+    renderTiles(out, k);
+    renderScale(out, k);
+    renderTools(out, k);
+    renderSection(out, k);
+    renderUnits(out, k);
+    renderSankey(out, k);
+    renderClimate(out, k);
+    renderChecks(out, k);
+    refreshInputs();
+    $("#scopeCampusLabel").textContent = `全園區（${state.phases} 期）`;
+    for (const node of document.querySelectorAll("[data-scope]")) node.textContent = $("#kpiScope").textContent;
+    window.FabUI.last = out;
+  }
+
+  /* ---------- 頂列設定 ---------- */
+  function syncRadios() {
+    for (const [name, value] of [["scope", view.scope], ["designPct", state.designPct], ["heatMethod", state.heatMethod]]) {
+      for (const r of document.querySelectorAll(`input[name="${name}"]`)) r.checked = r.value === value;
+    }
+  }
+  // 切換顯示範圍：外觀類的視角跟著換，單一期看單廠外觀，全園區看園區全景；剖面與展開維持原本的視角
+  function setScope(scope) {
+    if (view.scope === scope) return;
+    view.scope = scope; syncRadios();
+    if (fab3d && (fab3d.mode === "site" || fab3d.mode === "fab")) queueMicrotask(() => queueMicrotask(() => fab3d.setView(scope === "campus" ? "site" : "fab")));      // 等場景依新範圍重建後再取景
+  }
+  $("#filters").addEventListener("change", e => {
+    const t = e.target;
+    if (t.name === "scope") setScope(t.value);
+    else if (t.name === "designPct") state.designPct = t.value;
+    else if (t.name === "heatMethod") state.heatMethod = t.value;
+    schedule();
+  });
+  for (const b of document.querySelectorAll("[data-scope-btn]")) {
+    b.addEventListener("click", () => { setScope(b.dataset.scopeBtn); schedule(); });
+  }
+  // 全螢幕：簡報時只留主畫面
+  const heroStage = $("#sec-hero");
+  if (!heroStage.requestFullscreen) $("#hsFull").hidden = true;
+  $("#hsFull").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else heroStage.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => { $("#hsFull").textContent = document.fullscreenElement ? "離開全螢幕" : "全螢幕"; });
+  $("#togglePanel").addEventListener("click", e => {
+    const hidden = document.body.classList.toggle("panel-hidden");
+    e.currentTarget.textContent = hidden ? "顯示假設面板" : "隱藏假設面板";
+    e.currentTarget.setAttribute("aria-expanded", String(!hidden));
+  });
+  $("#resetAll").addEventListener("click", () => {
+    for (const key of Object.keys(state)) delete state[key];
+    Object.assign(state, clone(DEFAULTS));
+    syncRadios();
+    schedule();
+  });
+
+  // 頂列高度會隨視窗寬度換行而改變，面板的黏貼位置跟著調整
+  const topbar = $("#topbar");
+  const setTopbarHeight = () => document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
+  if (window.ResizeObserver) new ResizeObserver(setTopbarHeight).observe(topbar);
+  setTopbarHeight();
+
+  // 公開資料錨點：固定內容，只建立一次
+  $("#anchors").append(
+    el("dt", null, document.createTextNode("已公布的全園區規模"), badge("public")),
+    ...[
+      ["潔淨室（第一至五期）", num(ANCHORS.campusCleanroomM2 / 1e4, 2) + " 萬 m²"],
+      ["開發面積", num(ANCHORS.campus.siteHa, 2) + " 公頃"],
+      ["用電上限", num(ANCHORS.campus.powerKW / 1e4, 2) + " 萬 kW"],
+      ["平均日用水", num(ANCHORS.campus.waterCMD / 1e4, 2) + " 萬 CMD"]
+    ].map(([name, value]) => el("dd", null, el("span", { text: name }), el("span", { text: value })))
+  );
+
+  // 3D 場景：能用就用；不能用（或網址帶 ?svg=1）就退回 SVG 剖視圖
+  if (window.Fab3D && !/[?&]svg=1/.test(location.search)) {
+    try {
+      const osmData = JSON.parse($("#osm-data").textContent);
+      if (window.Fab3D.init($("#heroScene"), osmData)) {
+        fab3d = window.Fab3D;
+        fab3d.onSelect = (id, eq) => heroSelect(id, eq);
+        fab3d.onView = name => {
+          for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === name));
+          // 剖面與分層展開時，樓層標籤已經帶數字，把右上角的大數字收起來，免得擋住模型
+          $("#heroSide").classList.toggle("hide-stats", name === "cut" || name === "explode");
+          // 剖面可以移動切面的位置，分層展開可以調整展開的程度
+          $("#hsHintText").textContent = "拖曳旋轉・滾輪縮放・右鍵或 Shift 拖曳平移・" + { site: "點廠房靠近看", fab: "點 P1 展開", cut: "點設備看位置", explode: "左側按鈕切換樓層・點設備看位置" }[name];
+          $("#hsLevels").hidden = name !== "explode"; $("#hsWind").hidden = name === "explode" || name === "cut";
+          const slider = $("#hsSlider");
+          $("#hsSliderWrap").hidden = !(name === "cut" || name === "explode");
+          $("#hsSliderLabel").textContent = name === "cut" ? "剖面位置" : "展開程度";
+          slider.value = name === "cut" ? Math.round(fab3d.cutPos * 100) : 100;
+        };
+        $("#hsSlider").addEventListener("input", e => {
+          const v = Number(e.target.value) / 100;
+          if (fab3d.mode === "cut") fab3d.setCut(1, Math.max(.02, Math.min(.98, v))); else if (fab3d.mode === "explode") fab3d.setExplode(v);
+        });
+        // 風向的數字取自 01 外氣品質分析（楠梓空品站 2021–2025 逐時資料，靜風 < 0.5 m/s 不計）
+        const windNote = { ne: "全年最常見的方位（12.0％），平均 1.5 m/s", w: "白天 10–16 時有 59.5％ 是西向海風，平均 2.4 m/s", "": "" };
+        const showWind = k => { fab3d.setWind(k || null); for (const b of document.querySelectorAll("[data-wind]")) b.setAttribute("aria-pressed", String(b.dataset.wind === k)); $("#hsWindNote").textContent = windNote[k]; $("#hsWindNote").hidden = !k; };
+        for (const b of document.querySelectorAll("[data-wind]")) b.addEventListener("click", () => showWind(b.dataset.wind));
+        showWind("ne"); $("#hsWind").hidden = false;
+        $("#hsModes").hidden = false;
+        $("#hsHint").hidden = false;
+        for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => fab3d.setView(b.dataset.view));
+      }
+    } catch (err) { console.warn("3D 場景無法啟用，改用 SVG 剖視圖", err); }
+  }
+
+  window.FabUI = { state, view, render, last: null };
+  buildPanel();
+  syncRadios();
+  render();
+
+  // 基準情境的完整輸出，供核對用（不顯示）
+  $("#out").textContent = JSON.stringify(computeModel(DEFAULTS), (k, v) =>
+    typeof v === "number" ? Math.round(v * 1000) / 1000 : v, 2);
+})();
+</script>
+</body>
+</html>
