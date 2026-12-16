@@ -1711,6 +1711,9 @@ function makePrototypes() {
     for (const x of [-4.4, -1.3, 1.8]) m.cyl(x, 2.28, 0, 1.2, .12, C.mid, "x", 22); m.box(-1.3, 3.5, 0, 7.4, .08, .8, C.mid); for (const x of [-3.6, -1.3, 1]) m.cyl(x, 3.64, 0, .3, .32, C.mid, "y", 12); m.box(-1.3, 2.28, 0, 8.4, .3, 2.37, C.air);
     for (const x of [-4.9, -3.6, 1.9, 4.6]) for (const z of [-1, 1]) m.cyl(x, .52, z, .52, .34, C.black, "z", 16);
   });
+  P.truck = make(m => {     // 貨車：車頭朝 +X
+    m.bev(4, 1.75, 0, 1.9, 2.3, 2.3, C.white, .25); m.box(4.97, 2.1, 0, .06, .85, 2, C.black); m.bev(-.9, 2.35, 0, 7.6, 2.8, 2.5, C.pale, .08); m.box(-.2, .85, 0, 9.4, .25, 1.1, C.dark); for (const x of [-3.4, -2.2, 3.8]) for (const z of [-1, 1]) m.cyl(x, .5, z, .5, .32, C.black, "z", 14);
+  });
   P.tree = makeTree(true); P.treeLite = makeTree(false);
   P.pier = new T.BoxGeometry(2.2, 1, 2.2).translate(0, .5, 0);
 }
@@ -1977,58 +1980,66 @@ function scrubMats(n, len, y) {
 }
 
 /* ---------- 廠房外觀 ----------
- * 深色基座、外挑的灰白直條板、進氣百葉、白色大挑簷；+X、+Z 的轉角是深灰石材塊，掛 logo 與紅色直條，旁邊是玻璃門廳。
- * 回傳群組，原點在底面中心；m 是材質的轉換函式（P1 需要可以剖切的版本）；lobby 表示 +Z 側有沒有空間放門廳 */
+ * 深色基座、外挑的灰白直條板、進氣百葉、白色大挑簷；大門那一面的轉角是深灰石材塊，掛 logo 與紅色直條，旁邊是玻璃門廳。
+ * 大門開在北側（−Z）：離既有道路近、辦公棟在同一側、東北風時在冷卻水塔的上風處；南側（+Z）留給廠務、化學槽車與貨物裝卸。
+ * 回傳群組，原點在底面中心；m 是材質的轉換函式（P1 需要可以剖切的版本） */
+// 各棟大門的位置：sz 是哪一面（−1 北、1 南），sx 是靠哪一端的轉角。P1、P2 避開中間的辦公棟；P3 正對辦公棟，中間只留中庭；P5 北側緊鄰 P4，只能開在南側
+const DOORS = { P1: { sx: -1, sz: -1 }, P2: { sx: 1, sz: -1 }, P3: { sx: 1, sz: -1, court: true }, P4: { sx: -1, sz: -1 }, P5: { sx: 1, sz: 1 } };
+function doorOf(f, cp, dims) { const d = DOORS[f.name] || DOORS.P1; return { ...d, lobby: dims.len > 150 && (d.sz < 0 || cp.side !== "z" || dims.len / 2 - 94 > cp.x + cp.len / 2) }; }
+// 把一組以「+X、+Z 轉角」為準畫好的零件鏡射到指定的轉角；只鏡射一軸時三角形方向要反過來
+function mirrored(mesher, sx, sz, mat) {
+  const g = mesher.geometry(), p = g.attributes.position.array, q = g.attributes.normal.array;
+  for (let i = 0; i < p.length; i += 3) { p[i] *= sx; p[i + 2] *= sz; q[i] *= sx; q[i + 2] *= sz; }
+  if (sx * sz < 0) for (const a of [p, q]) for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const v = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = v; }
+  const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
+}
 const BASE_H = 7;
 // 一面牆：寬 w、從 y0 到 y1，中心在 (x, z)，朝向 ry
 function wallPlane(w, y0, y1, mat, x, z, ry) { const q = new T.Mesh(scaleUV(new T.PlaneGeometry(w, y1 - y0), w, y1 - y0, y0), mat); q.position.set(x, (y0 + y1) / 2, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; return q; }
 function boxWalls(g, cx, cz, sx, sz, y0, y1, mat) { g.add(wallPlane(sx, y0, y1, mat, cx, cz + sz / 2, 0), wallPlane(sx, y0, y1, mat, cx, cz - sz / 2, Math.PI), wallPlane(sz, y0, y1, mat, cx + sx / 2, cz, Math.PI / 2), wallPlane(sz, y0, y1, mat, cx - sx / 2, cz, -Math.PI / 2)); }
 function logoSign(g, w, x, y, z, ry, mat) { const q = new T.Mesh(new T.PlaneGeometry(w, w * 720 / 1024), mat); q.position.set(x, y, z); q.rotation.y = ry; g.add(q); }
-function exterior(len, wid, H, m, withRoof, half, lobby) {
-  const g = new T.Group(), trim = new Mesher(), out = 1, hi = H - 6.4, X = len / 2, Z = wid / 2;
+function exterior(len, wid, H, m, withRoof, half, door) {
+  const g = new T.Group(), trim = new Mesher(), front = new Mesher(), { sx, sz, lobby } = door, out = 1, hi = H - 6.4, X = len / 2, Z = wid / 2;
   const ring = (y, h, o, c) => { for (const s of [-1, 1]) { trim.box(0, y, s * (Z + o / 2), len + o * 2, h, o, c); trim.box(s * (X + o / 2), y, 0, o, h, wid, c); } };
   boxWalls(g, 0, 0, len, wid, 0, BASE_H, m(M.base)); boxWalls(g, 0, 0, len + out * 2, wid + out * 2, BASE_H, hi, m(M.tiles)); boxWalls(g, 0, 0, len, wid, hi, H - 2.2, m(M.louver));
   ring(BASE_H - .15, .5, out + .1, C.white); ring(hi + .1, .4, out + .1, C.white);
   ring(H - .5, 3.2, 2.4, C.white); ring(H - 2.2, .3, 2.1, C.char);                                          // 大挑簷與下緣陰影縫
-  for (let i = 1; i < Math.round(len / 24); i++) trim.box(-X + len / Math.round(len / 24) * i, (BASE_H + hi) / 2, -Z - out - .02, .45, hi - BASE_H, .12, C.char);       // 背面的直向伸縮縫
+  for (let i = 1; i < Math.round(len / 24); i++) trim.box(-X + len / Math.round(len / 24) * i, (BASE_H + hi) / 2, -sz * (Z + out + .02), .45, hi - BASE_H, .12, C.char);       // 背面的直向伸縮縫
   const docks = Math.max(3, Math.floor(len / 30));                                                          // 背面的卸貨碼頭
-  for (let i = 0; i < docks; i++) { const x = -X + 24 + i * 9; trim.box(x, 2.6, -Z - .2, 5.4, 4.6, .4, C.steel); for (let k = 0; k < 4; k++) trim.box(x, 1 + k * 1.1, -Z - .45, 5.2, .1, .1, C.mid); } trim.box(-X + 24 + (docks - 1) * 4.5, 5.9, -Z - 2.8, docks * 9 + 2, .4, 5.4, C.white);
-  for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) trim.box(sx * (X + .1), 3, -Z + wid * (.14 + i * .17), .25, 4, 7, C.dark);                                      // 側面基座的設備門
+  const dz = -sz, dx = i => (sz < 0 ? X - 24 - i * 9 : -X + 24 + i * 9);                                  // 南側的碼頭排在廠務棟旁的空地
+  for (let i = 0; i < docks; i++) { const x = dx(i); trim.box(x, 2.6, dz * (Z + .2), 5.4, 4.6, .4, C.steel); for (let k = 0; k < 4; k++) trim.box(x, 1 + k * 1.1, dz * (Z + .45), 5.2, .1, .1, C.mid); } trim.box((dx(0) + dx(docks - 1)) / 2, 5.9, dz * (Z + 2.8), docks * 9 + 2, .4, 5.4, C.white);
+  for (const k of [-1, 1]) for (let i = 0; i < 5; i++) trim.box(k * (X + .1), 3, -Z + wid * (.14 + i * .17), .25, 4, 7, C.dark);                                      // 側面基座的設備門
 
   // 轉角石材塊：比屋頂高一截，入口那一面的右上角掛 logo
   const bw = Math.min(36, len * .3), bd = 24, bx = X + 3.2 - bw / 2, bz = Z + 4.5 - bd / 2, bh = H + 6.5, stone = m(M.stone), logo = m(M.logo);
-  boxWalls(g, bx, bz, bw, bd, 0, bh, stone); trim.box(bx, bh + .2, bz, bw + .6, .5, bd + .6, C.char);
-  const zf = bz + bd / 2, xf = bx + bw / 2; logoSign(g, 10, bx + bw * .24, bh - 6.5, zf + .3, 0, logo);      // 比照十八廠：一面牆的右上角放一個小招牌
-  for (const o of [0, 1.5]) trim.box(bx - bw / 2 + 2 + o, bh / 2 + 2, zf + .12, .75, bh - 8, .3, C.red);                                                                   // 紅色雙直條
-  for (const [a, b] of [[.62, .16], [.62, .28], [.78, .2], [.78, .36], [.7, .44]]) trim.box(bx - bw / 2 + bw * a, bh * b, zf + .08, 1.5, 2.6, .16, C.screen);                    // 零星的小窗
-  for (const [a, b] of [[.3, .2], [.3, .34], [.66, .27], [.66, .42]]) trim.box(xf + .08, bh * b, bz - bd / 2 + bd * a, .16, 2.6, 1.5, C.screen);
+  boxWalls(g, sx * bx, sz * bz, bw, bd, 0, bh, stone); front.box(bx, bh + .2, bz, bw + .6, .5, bd + .6, C.char);
+  const zf = bz + bd / 2, xf = bx + bw / 2; logoSign(g, 10, sx * bx + sz * bw * .24, bh - 6.5, sz * (zf + .3), sz > 0 ? 0 : Math.PI, logo);      // 比照十八廠：一面牆的右上角放一個小招牌
+  for (const o of [0, 1.5]) front.box(bx - bw / 2 + 2 + o, bh / 2 + 2, zf + .12, .75, bh - 8, .3, C.red);                                                                   // 紅色雙直條
+  for (const [a, b] of [[.62, .16], [.62, .28], [.78, .2], [.78, .36], [.7, .44]]) front.box(bx - bw / 2 + bw * a, bh * b, zf + .08, 1.5, 2.6, .16, C.screen);                    // 零星的小窗
+  for (const [a, b] of [[.3, .2], [.3, .34], [.66, .27], [.66, .42]]) front.box(xf + .08, bh * b, bz - bd / 2 + bd * a, .16, 2.6, 1.5, C.screen);
 
   if (lobby) {                                                                                              // 玻璃門廳：紅色門框、白色長雨庇與斜柱
     const lw = Math.min(58, len * .42), lx = bx - bw / 2 - lw / 2, ld = 13, lh = 10.5;
-    boxWalls(g, lx, Z + ld / 2, lw, ld, .4, lh, m(M.glassWall)); trim.box(lx, lh + .2, Z + ld / 2, lw, .5, ld, C.white);
+    boxWalls(g, sx * lx, sz * (Z + ld / 2), lw, ld, .4, lh, m(M.glassWall)); front.box(lx, lh + .2, Z + ld / 2, lw, .5, ld, C.white);
     const n = 14, x0 = lx - lw / 2 - 5, x1 = lx + lw / 2 + 1, edge = t => Z + ld + 6 + Math.sin(t * Math.PI) * 5.5;                                                              // 雨庇外緣是弧線
-    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, xa = lerp(x0, x1, a), xb = lerp(x0, x1, b), y = lh + 1.3; trim.quad([xa, y, edge(a)], [xb, y, edge(b)], [xb, y, Z], [xa, y, Z], C.white, UP); trim.quad([xa, y - .6, Z], [xb, y - .6, Z], [xb, y - .6, edge(b)], [xa, y - .6, edge(a)], C.pale, [0, -1, 0]); trim.quad([xa, y - .6, edge(a)], [xb, y - .6, edge(b)], [xb, y, edge(b)], [xa, y, edge(a)], C.white); }
-    for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, x = lerp(x0, x1, t), z = edge(t) - 1.4, top = lh + .7; for (const k of [-1, 1]) { trim.quad([x - .5, 0, z + k * .35 + 1], [x + .5, 0, z + k * .35 + 1], [x + 2.3, top, z + k * .35 - .6], [x + 1.3, top, z + k * .35 - .6], C.white); } trim.quad([x - .5, 0, z + 1.35], [x - .5, 0, z + .65], [x + 1.3, top, z - .95], [x + 1.3, top, z - .25], C.white); trim.quad([x + .5, 0, z + .65], [x + .5, 0, z + 1.35], [x + 2.3, top, z - .25], [x + 2.3, top, z - .95], C.white); }
-    const px = lx + lw * .16, pz = Z + ld + 1.2; for (const k of [-1, 1]) trim.box(px + k * 6.5, 3, pz, 1, 6, 2.6, C.red); trim.box(px, 6.4, pz, 14, 1, 2.6, C.red); trim.box(px, 2.8, Z + ld + .1, 12, 5.6, .2, C.black);
+    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, xa = lerp(x0, x1, a), xb = lerp(x0, x1, b), y = lh + 1.3; front.quad([xa, y, edge(a)], [xb, y, edge(b)], [xb, y, Z], [xa, y, Z], C.white, UP); front.quad([xa, y - .6, Z], [xb, y - .6, Z], [xb, y - .6, edge(b)], [xa, y - .6, edge(a)], C.pale, [0, -1, 0]); front.quad([xa, y - .6, edge(a)], [xb, y - .6, edge(b)], [xb, y, edge(b)], [xa, y, edge(a)], C.white); }
+    for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, x = lerp(x0, x1, t), z = edge(t) - 1.4, top = lh + .7; for (const k of [-1, 1]) { front.quad([x - .5, 0, z + k * .35 + 1], [x + .5, 0, z + k * .35 + 1], [x + 2.3, top, z + k * .35 - .6], [x + 1.3, top, z + k * .35 - .6], C.white); } front.quad([x - .5, 0, z + 1.35], [x - .5, 0, z + .65], [x + 1.3, top, z - .95], [x + 1.3, top, z - .25], C.white); front.quad([x + .5, 0, z + .65], [x + .5, 0, z + 1.35], [x + 2.3, top, z - .25], [x + 2.3, top, z - .95], C.white); }
+    const px = lx + lw * .16, pz = Z + ld + 1.2; for (const k of [-1, 1]) front.box(px + k * 6.5, 3, pz, 1, 6, 2.6, C.red); front.box(px, 6.4, pz, 14, 1, 2.6, C.red); front.box(px, 2.8, Z + ld + .1, 12, 5.6, .2, C.black);
   }
+  g.add(mirrored(front, sx, sz, m(M.vcMetal)));
   if (withRoof) {
     const q = new T.Mesh(scaleUV(new T.PlaneGeometry(len, wid), len, wid), m(M.roof)); q.rotation.x = -Math.PI / 2; q.position.y = H; q.receiveShadow = true; g.add(q);
-    roofDeck(trim, len, wid, H, half);
+    roofDeck(trim, len, wid, H, half, sz);
   }
   g.add(trim.mesh(m(M.vcMetal)));
   return g;
 }
-// 門廳與廣場只在 +Z 側有空地時才放：沒被廠務棟佔滿，前方 95 m 內也沒有別棟廠房（P4 前面就是 P5，所以不放）
-function lobbyFits(cp, dims, f) {
-  if (Object.values(SITE.fabs).some(o => { if (o === f) return false; const q = f.toLocal([o.cx, o.cy]); return Math.abs(q[0]) < o.plotLen && q[1] > 0 && q[1] - o.plotWid / 2 < f.plotWid / 2 + 95; })) return false;
-  return dims.len > 150 && (cp.side !== "z" || dims.len / 2 - 94 > cp.x + cp.len / 2);
-}
 // half 是洗滌塔佔用的半寬，主風管要讓到外側
-function roofDeck(m, len, wid, y, half = 0) {
+function roofDeck(m, len, wid, y, half = 0, face = 1) {      // face：太陽能板鋪在大門那一側
   for (const s of [-1, 1]) {
     const z = s * Math.max(wid * .31, half + 5); m.bev(0, y + 1.4, z, len * .72, 1.8, 3.4, C.steel, .3); for (let x = -len * .34; x <= len * .34; x += 8) m.box(x, y + .3, z, .3, .6, 3.8, C.mid);
-    if (s > 0) {                                                             // 這一側的空屋面鋪太陽能板（示意，不計入發電）
-      for (let pz = Math.max(half, 4) + 8; pz < Math.abs(z) - 5; pz += 4.6) for (let k = 0; k < 4; k++) { const L = len * .165, px = -len * .33 + k * len * .2; m.quad([px - L / 2, y + .5, pz + 1.7], [px + L / 2, y + .5, pz + 1.7], [px + L / 2, y + 1.5, pz - 1.7], [px - L / 2, y + 1.5, pz - 1.7], C.solar); for (let q = 1; q < 12; q++) m.quad([px - L / 2 + L / 12 * q - .06, y + .53, pz + 1.7], [px - L / 2 + L / 12 * q + .06, y + .53, pz + 1.7], [px - L / 2 + L / 12 * q + .06, y + 1.53, pz - 1.7], [px - L / 2 + L / 12 * q - .06, y + 1.53, pz - 1.7], C.steel); }
+    if (s === face) {                                                        // 這一側的空屋面鋪太陽能板（示意，不計入發電）
+      for (let pz = Math.max(half, 4) + 8; pz < Math.abs(z) - 5; pz += 4.6) for (let k = 0; k < 4; k++) { const L = len * .165, px = -len * .33 + k * len * .2; const z1 = pz * s; m.quad([px - L / 2, y + .5, z1 + 1.7], [px + L / 2, y + .5, z1 + 1.7], [px + L / 2, y + 1.5, z1 - 1.7], [px - L / 2, y + 1.5, z1 - 1.7], C.solar); for (let q = 1; q < 12; q++) m.quad([px - L / 2 + L / 12 * q - .06, y + .53, z1 + 1.7], [px - L / 2 + L / 12 * q + .06, y + .53, z1 + 1.7], [px - L / 2 + L / 12 * q + .06, y + 1.53, z1 - 1.7], [px - L / 2 + L / 12 * q - .06, y + 1.53, z1 - 1.7], C.steel); }
       continue;
     }
     const inner = Math.max(half, 4), run = Math.abs(z) - inner; if (run > 4) for (let x = -len * .3; x <= len * .3; x += len * .2) m.bev(x, y + 1.1, s * (inner + run / 2), 1.6, 1.4, run, C.pale, .2);
@@ -2094,9 +2105,7 @@ function chemSide(f, cp, dims, off) {
   // 專用門：警衛亭、柵欄與門柱
   const by = gz - 6, bxs = gx + e * 12.5; m.bev(bxs, 2, by, 3.4, 3.1, 4, C.white, .15); m.box(bxs, 2.3, by, 3.46, 1.1, 4.06, C.black); m.box(bxs, 3.75, by, 4.4, .25, 5, C.char); for (const k of [-1, 1]) { m.box(gx + k * 9.6, 1.2, by, .5, 1.5, .5, C.char); m.box(gx + k * 4.8, 1.75, by, 9.4, .18, .18, C.yellow); }
   // 圍籬與綠籬：封住管橋那條通道，以及廠務棟外側的環廠道路
-  const hedge = rgb(0x5f8f45), runs = [[-e * (X - 1), -e, -Z - gap + .5, -Z - .6], [-e * (X - 1), -e, Z + .6, Z + outer - 5]];
-  // 卸料區那一端若緊鄰另一棟廠房，也要隔開
-  const next = Object.values(SITE.fabs).some(o => { if (o === f) return false; const q2 = f.toLocal([o.cx, o.cy]), u = onZ ? q2[0] : q2[1], v = onZ ? q2[1] : q2[0]; return u < 0 && u > -340 && Math.abs(v) < 150; }); if (next) runs.push([at(29), e, -Z - 6, Z + outer - 5]);
+  const hedge = rgb(0x5f8f45), runs = doorOf(f, cp, dims).sz > 0 ? [[-e * (X - 1), -e, -Z - gap + .5, -Z - .6], [-e * (X - 1), -e, Z + .6, Z + outer - 5]] : [];      // 大門和廠務同一側時才需要圍籬（只有 P5）
   for (const [fx, dir, p, q] of runs) {
     const L = q - p, n = Math.max(2, Math.round(L / 3)); for (let i = 0; i <= n; i++) m.box(fx, 1.7, p + L / n * i, .16, 2.5, .16, C.char); for (const y of [.75, 2.8]) m.box(fx, y, (p + q) / 2, .1, .1, L, C.char); for (let z = p + .3; z < q; z += .42) m.box(fx, 1.75, z, .05, 2.1, .05, C.char);
     m.bev(fx + dir * 1.6, 1.15, (p + q) / 2, 1.5, 1.4, L, hedge, .25);
@@ -2119,7 +2128,7 @@ function buildCampus(info) {
   const pads = new Mesher(), dims = info.plan, H = totalHeight(dims.storeys), r = rng(9);
   campusPlumes = [];
   const trees = [], treeCols = [], greens = GREENS.map(col), cars = [], carCols = [], paint = [0xffffff, 0xcfd5dc, 0x414a57, 0x3f6fa8, 0xb4483a].map(col), scrubs = [], towers = [], towerCols = [], racks = [];
-  const tankers = [];
+  const tankers = [], trucks = [];
   const quadOn = (f, x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => f.toWorld(x, z));
   const worldMat = (f, x, y, z, ry = 0, s = 1) => { const w = f.toWorld(x, z); return mat4(w[0], y, -w[1], f.ang + ry, s, s, s); };
   // 顯示範圍是單一期時只有 P1：其他期的廠房、鋪面、廠務棟、辦公棟與標籤都不建
@@ -2144,9 +2153,9 @@ function buildCampus(info) {
       const box = quadOn(f, -a + 4, a - 4, -b + 4, b - 4); dashes(pads, [...box, box[0]], 1.6, 9, 7, .58, rgb(0xffffff)); return;
     }
     SITE.built.push({ name: f.name, f, len: dims.len, wid: dims.wid, off });
-    const cp = cubPlan(f, info);
+    const cp = cubPlan(f, info), door = doorOf(f, cp, dims);
     if (f !== SITE.p1) {
-      const g = exterior(dims.len, dims.wid, H, x => x, true, scrubHalf(scrubMats(info.scrubbers, dims.len, H)), lobbyFits(cp, dims, f)); g.position.set(centre[0], 0, -centre[1]); g.rotation.y = f.ang; campusGroup.add(g); pickShells.push(g);
+      const g = exterior(dims.len, dims.wid, H, x => x, true, scrubHalf(scrubMats(info.scrubbers, dims.len, H)), door); g.position.set(centre[0], 0, -centre[1]); g.rotation.y = f.ang; campusGroup.add(g); pickShells.push(g);
       const cg = cubExterior(cp, x => x, true), cc = f.toWorld(cp.x, cp.z); cg.position.set(cc[0], 0, -cc[1]); cg.rotation.y = f.ang + cp.ry; campusGroup.add(cg); pickShells.push(cg);
       for (const [x, y, z, ry] of scrubMats(info.scrubbers, dims.len, H)) scrubs.push(worldMat(f, off[0] + x, y, off[1] + z, ry));
       const tw = towerMats(cp, info.towers, info.towerStandby, cp.H + .3), q = new T.Matrix4().compose(new T.Vector3(cc[0], 0, -cc[1]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), f.ang + cp.ry), new T.Vector3(1, 1, 1));
@@ -2155,21 +2164,45 @@ function buildCampus(info) {
     }
     const cw = f.toWorld(cp.x, cp.z), frame = new T.Matrix4().compose(new T.Vector3(cw[0], 0, -cw[1]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), f.ang + cp.ry), new T.Vector3(1, 1, 1));
     const chem = chemSide(f, cp, dims, off); chem.mesh.applyMatrix4(frame); nearGroup.add(chem.mesh); for (const [x, z, ry] of chem.trucks) tankers.push(frame.clone().multiply(mat4(x, .5, z, ry)));
-    if (lobbyFits(cp, dims, f)) { const p = f.toWorld(off[0] + dims.len / 2 - 62, off[1] + dims.wid / 2 + 20); SITE.doors.push([p[0], -p[1]]); }
+    const dl = (u, v) => [off[0] + door.sx * (dims.len / 2 - 62 + u), off[1] + door.sz * (dims.wid / 2 + v)], dw = (u, v) => f.toWorld(...dl(u, v));      // 大門座標：u 沿牆面、v 往外
+    if (door.lobby) { const p = dw(0, 20); SITE.doors.push([p[0], -p[1]]); }
     const gate = new T.Vector3(chem.gate[0], 0, chem.gate[1]).applyMatrix4(frame), clearGate = p => Math.hypot(p[0] - gate.x, -p[1] - gate.z) > 15; SITE.gates.push([gate.x, gate.z]);
-    if (lobbyFits(cp, dims, f)) {                                          // 入口廣場：草坪圓島、車道、步道鋪面與行道樹（不放旗桿與旗幟）
-      const cx = off[0] + dims.len / 2 - 62, zf = off[1] + dims.wid / 2, oval = (rx, rz, cz) => Array.from({ length: 40 }, (_, k) => f.toWorld(cx + Math.cos(k / 40 * 6.2832) * rx, cz + Math.sin(k / 40 * 6.2832) * rz));
-      flatPolys(pads, [quadOn(f, cx - 38, cx + 60, zf + 14, zf + 78)], .5, rgb(0xd9dad6)); flatPolys(pads, [oval(34, 21, zf + 48)], .54, rgb(0x6d7278)); flatPolys(pads, [oval(25.5, 12.5, zf + 48)], .58, rgb(0x86b05f)); flatPolys(pads, [oval(9, 5, zf + 48)], .62, rgb(0x7fb4cf));
-      for (const x of [40, 49, 58]) flatPolys(pads, [quadOn(f, cx + x - 3.4, cx + x + 3.4, zf + 18, zf + 74)], .56, rgb(0x86b05f));
-      for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832; if (Math.abs(Math.sin(a)) < .93) tree(f.toWorld(cx + Math.cos(a) * 19, zf + 48 + Math.sin(a) * 9), .62 + r() * .15); }
-      for (const x of [40, 49, 58]) for (let k = 0; k < 6; k++) tree(f.toWorld(cx + x, zf + 22 + k * 9.6), .6 + r() * .15);
-      for (let k = 0; k < 4; k++) { cars.push(worldMat(f, cx - 22 + k * 13, .58, zf + 29.5 + Math.abs(k - 1.5) * 1.6, 0)); carCols.push(paint[k % paint.length]); }
+    const plaza = door.lobby && !door.court;
+    if (plaza) {                                                      // 入口廣場：草坪圓島、車道、步道鋪面與行道樹（不放旗桿與旗幟）
+      const oval = (rx, rz, cz) => Array.from({ length: 40 }, (_, k) => dw(Math.cos(k / 40 * 6.2832) * rx, cz + Math.sin(k / 40 * 6.2832) * rz)), rect = (a, b, c, d) => [dw(a, c), dw(b, c), dw(b, d), dw(a, d)];
+      flatPolys(pads, [rect(-42, 64, 10, 82)], .48, rgb(0xa9c48d)); flatPolys(pads, [rect(-38, 60, 10, 78)], .5, rgb(0xd9dad6)); flatPolys(pads, [oval(34, 21, 48)], .54, rgb(0x6d7278)); flatPolys(pads, [oval(25.5, 12.5, 48)], .58, rgb(0x86b05f)); flatPolys(pads, [oval(9, 5, 48)], .62, rgb(0x7fb4cf));
+      for (const x of [40, 49, 58]) flatPolys(pads, [rect(x - 3.4, x + 3.4, 18, 74)], .56, rgb(0x86b05f));
+      for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832; if (Math.abs(Math.sin(a)) < .93) tree(dw(Math.cos(a) * 19, 48 + Math.sin(a) * 9), .62 + r() * .15); }
+      for (const x of [40, 49, 58]) for (let k = 0; k < 6; k++) tree(dw(x, 22 + k * 9.6), .6 + r() * .15);
+      for (let k = 0; k < 4; k++) { const [x, z] = dl(-22 + k * 13, 29.5 + Math.abs(k - 1.5) * 1.6); cars.push(worldMat(f, x, .58, z, 0)); carCols.push(paint[k % paint.length]); }
+      if (door.sz < 0) {                                              // 接到最近的既有道路
+        const from = dw(0, 66), to = nearestOn(["te", "se", "pr"].flatMap(k => (osm.roads[k] || []).map(q => lineOf(q))), dw(0, 90)); if (to) { ribbon(pads, [from, to.p], 14, .42, rgb(0xd6d8d3)); ribbon(pads, [from, to.p], 10, .56, rgb(0x6d7278)); dashes(pads, [from, to.p], .35, 5, 6, .6, rgb(0xf2f2ea)); }
+      }
     }
+    if (door.court && door.lobby) for (let k = 0; k < 9; k++) tree(dw(-30 + k * 10, 30), .6 + r() * .2);
+    const nearPlaza = p => { if (!plaza) return false; const q = f.toLocal(p), u = door.sx * (q[0] - off[0]) - (dims.len / 2 - 62), v = door.sz * (q[1] - off[1]) - dims.wid / 2; return u > -44 && u < 66 && v > 8 && v < 84; };
+    // 裝卸碼頭前的貨車
+    for (const i of [1, 2, 4]) { const x = door.sz < 0 ? dims.len / 2 - 24 - i * 9 : -dims.len / 2 + 24 + i * 9; trucks.push(worldMat(f, off[0] + x, .46, off[1] - door.sz * (dims.wid / 2 + 8), door.sz * Math.PI / 2)); }
     // 沿基地邊緣種樹
     const [x0, x1, z0, z1] = f.yard;
-    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) { const l = Math.hypot(bx - ax, bz - az); for (let d = 5; d < l; d += 13) { const p = f.toWorld(lerp(ax, bx, d / l) + Math.sign(-(ax + bx)) * 4.5 * (ax === bx ? 1 : 0), lerp(az, bz, d / l) + Math.sign(-(az + bz)) * 4.5 * (az === bz ? 1 : 0)); if (!inPlot(p, 26) && !inOffice(p) && clearGate(p)) tree(p, .95 + r() * .4); } }
+    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) { const l = Math.hypot(bx - ax, bz - az); for (let d = 5; d < l; d += 13) { const p = f.toWorld(lerp(ax, bx, d / l) + Math.sign(-(ax + bx)) * 4.5 * (ax === bx ? 1 : 0), lerp(az, bz, d / l) + Math.sign(-(az + bz)) * 4.5 * (az === bz ? 1 : 0)); if (!inPlot(p, 26) && !inOffice(p) && clearGate(p) && !nearPlaza(p)) tree(p, .95 + r() * .4); } }
   });
 
+  if (trucks.length) nearGroup.add(instanced(P.truck, M.vcMetal, trucks));
+  // 物流道路：從既有道路繞過廠區外側，接到各棟的槽車門與裝卸區，不經過大門
+  {
+    const lane = pts => { ribbon(pads, pts, 13, .28, rgb(0xd6d8d3)); ribbon(pads, pts, 9, .32, rgb(0x70777e)); dashes(pads, pts, .35, 5, 6, .37, rgb(0xf2f2ea)); }, main = ["te", "se", "pr"].flatMap(k => (osm.roads[k] || []).map(q => lineOf(q)));
+    const groups = [SITE.built.filter(b => b.f.cup && cubPlan(b.f, info).side === "z"), SITE.built.filter(b => b.f.cup && cubPlan(b.f, info).side === "x")];
+    for (const [gi, grp] of groups.entries()) { if (!grp.length) continue;
+      const base = grp[0].f, pts = []; let zr = 0;
+      grp.forEach((b, i) => {
+        const g = SITE.gates[SITE.built.indexOf(b)], q = base.toLocal([g[0], -g[1]]);
+        if (gi === 0) { const left = base.toLocal(b.f.toWorld(b.f.yard[0], 0))[0] - 9; if (!i) { zr = q[1] + 8; pts.push([left, -160], [left, zr]); } else if (Math.abs(q[1] + 8 - zr) > 5) { pts.push([left, zr]); zr = q[1] + 8; pts.push([left, zr]); } pts.push([q[0], zr]); }
+        else { if (!i) pts.push([q[0] + 8, -175]); pts.push([q[0] + 8, q[1]]); }
+      });
+      const wp = pts.map(p => base.toWorld(...p)), start = nearestOn(main, wp[0]); lane(start ? [start.p, ...wp] : wp);
+    }
+  }
   // 槽車：一台停在卸料區，一台正從專用門進來
   if (tankers.length) nearGroup.add(instanced(P.tanker, M.vcMetal, tankers));
 
@@ -2187,8 +2220,8 @@ function buildCampus(info) {
     }
     const b = bounds(ring); for (let k = 0; k < 90; k++) { const p = [lerp(b[0] - 60, b[1] + 60, r()), lerp(b[2] - 60, b[3] + 60, r())]; if (!inPlot(p, 40) && !inOffice(p)) tree(p, .8 + r() * .5); }
   });
-  // 廠區停車
-  for (const { f } of SITE.built) { const [x0, , z0] = f.yard; for (let k = 0; k < 26; k++) { const x = x0 + 60 + k * 3.1, z = -f.plotWid / 2 - 22; if (r() < .75) { cars.push(worldMat(f, x, .46, z, Math.PI / 2)); carCols.push(paint[Math.floor(r() * paint.length)]); } } }
+  // 廠區停車：在大門那一側、廣場旁邊
+  for (const { f } of SITE.built) { const d = DOORS[f.name] || DOORS.P1; if (d.sz > 0 || d.court) continue; for (let k = 0; k < 24; k++) { const x = d.sx * (-14 - k * 3.1), z = -f.plotWid / 2 - 22; if (r() < .75 && !inOffice(f.toWorld(x, z))) { cars.push(worldMat(f, x, .46, z, Math.PI / 2)); carCols.push(paint[Math.floor(r() * paint.length)]); } } }
 
   campusGroup.add(pads.mesh(M.vc, false));
   if (scrubs.length) campusGroup.add(instanced(P.scrub, M.vcMetal, scrubs));
@@ -2312,7 +2345,7 @@ function buildFab(info) {
   const columns = (lv, h) => { const a = []; for (let x = -len / 2 + 9; x < len / 2; x += 12) for (let z = -wid / 2 + 8; z < wid / 2; z += 12) a.push(mat4(x, 0, z, 0, 1, h - .7, 1)); const im = instanced(P.column, concrete, a, { cast: false, receive: false }); im.userData.deco = true; lv.inner.add(im); };
 
   // 外殼：剖面時會被切開，展開時整個收起來
-  shellP1 = exterior(len, wid, H, clipMat, false, 0, lobbyFits(cubPlan(f, info), info.plan, f)); fabGroup.add(shellP1);
+  shellP1 = exterior(len, wid, H, clipMat, false, 0, doorOf(f, cubPlan(f, info), info.plan)); fabGroup.add(shellP1);
 
   // ----- Utility SubFab：柱列、主管路、製程冷卻水熱交換器、配電盤 -----
   {
@@ -2407,7 +2440,7 @@ function buildFab(info) {
   {
     const lv = at("roof"), sl = scrubMats(info.scrubbers, len, 0), a = sl.map(([x, yy, z, ry]) => mat4(x, yy, z, ry)); place(lv, "scrub", P.scrub, a, { foot: [10, 6], h: 14, y: .1, zone: () => "a" });
     a.filter((_, i) => i % Math.max(6, Math.round(a.length / 9)) === 2).forEach(mx => plumes.push({ local: new T.Vector3(3.4, 17, 0).applyMatrix4(mx), parent: lv.group, small: true }));
-    const m = new Mesher(); roofDeck(m, len, wid, 0, scrubHalf(sl)); addMesher(lv, m, true);
+    const m = new Mesher(); roofDeck(m, len, wid, 0, scrubHalf(sl), doorOf(f, cubPlan(f, info), info.plan).sz); addMesher(lv, m, true);
   }
 
   // ----- 廠務棟：機房（冰水主機、泵）與屋頂（冷卻水塔） -----
@@ -2519,7 +2552,7 @@ function applyVisibility() {
 function fitShadow(kind) {
   const f = SITE.p1, half = kind === "site" ? 820 : kind === "fab" ? 330 : 760, c = kind === "site" ? [SITE.cx, -SITE.cy] : [f.cx, -f.cy], sc = sun.shadow.camera;
   sun.target.position.set(c[0], 0, c[1]); sun.target.updateMatrixWorld();
-  const d = kind === "stage" ? new T.Vector3(-.35, 1, .35).applyAxisAngle(UPV, f.ang) : new T.Vector3(1750, 1900, 620);
+  const d = kind === "stage" ? new T.Vector3(-.35, 1, .35).applyAxisAngle(UPV, f.ang) : S.cut > .01 ? new T.Vector3(1750, 1900, 620) : new T.Vector3(-1850, 1800, -780);      // 戶外是夏季下午的西北西側日照，大門那一面才是亮的；剖面從南側看，維持原本的方向
   sun.position.copy(sun.target.position).add(d.normalize().multiplyScalar(2800));
   if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 600; sc.far = 5000; sc.updateProjectionMatrix(); }
 }
@@ -2631,7 +2664,8 @@ function views() {
   const stairs = levels.flatMap(l => levelCorners(l, 1, 8)), exAz = az + 8 * DEG, exPol = 51 * DEG;
   return {
     site: { ...siteV, explode: 0, cut: 0 },
-    fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH))], az + 47 * DEG, 73 * DEG, [.16, .2, .1, .04]), explode: 0, cut: 0 },
+    // 單廠外觀：從西北側看，大門與廣場在前景，廠務棟和冷卻水塔從後方露出來；右邊留給數字卡
+    fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH)), local(-d.len / 2 + 100, 0, -d.wid / 2 - 70), local(-d.len / 2, 0, -d.wid / 2 - 70)], az + 219 * DEG, 66 * DEG, [.1, .29, .06, .02]), explode: 0, cut: 0 },
     cut: { target: local(-d.len / 2 + 41 * d.totalH / 31.9, d.totalH * .66, 0), radius: 122 * d.totalH / 31.9, az: az - 9 * DEG, pol: 79 * DEG, explode: 0, cut: 1 },
     explode: { ...(stairs.length ? fitView(stairs, exAz, exPol, [.04, .03, .15, .1]) : siteV), explode: 1, cut: 0 }
   };
