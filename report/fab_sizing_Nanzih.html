@@ -215,6 +215,7 @@
   .hero-stage:fullscreen { height: 100vh; max-height: none; border-radius: 0; padding: 28px 40px 16px; }
   .hs-card .close { float: right; margin: -2px -4px 0 8px; padding: 2px 8px; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; background: transparent; color: var(--hs-ink2); font-size: 12px; cursor: pointer; }
   .hs-card h3 { font-size: 16px; font-weight: 700; margin: 0 0 2px; color: var(--hs-hi); }
+  .hs-levels button i { display: inline-block; width: 27px; font-style: normal; font-size: 11.5px; opacity: .72; }
   .hs-card p.tipline { margin-top: 8px; color: #c9d6e8; font-size: 12px; }
   .hs-card p { color: var(--hs-ink2); font-size: 12.5px; }
   .hs-card ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
@@ -251,6 +252,10 @@
   .f3-level, .f3-eq { pointer-events: auto; cursor: pointer; }
   .f3-level:focus-visible, .f3-eq:focus-visible { outline: 2px solid var(--hs-hi); outline-offset: 2px; }
   .f3-level { translate: -100% -50%; border-radius: 10px; padding: 3px 10px 4px; text-align: right; background: rgba(9, 15, 28, .82); border: 1px solid rgba(255, 255, 255, .2); }
+  /* 剖面：只寫樓層名稱，右端拉一條線到對應的樓層；數量在分層展開與資訊卡看 */
+  .cut .f3-level { display: inline-flex; align-items: baseline; gap: 8px; padding: 1px 9px; border-radius: 6px; white-space: nowrap; }
+  .cut .f3-level small { font-size: 13.5px; line-height: 1.6; letter-spacing: 0; color: #fff; } .cut .f3-level b { display: none; }
+  .cut .f3-level::after { content: ""; position: absolute; left: 100%; top: 50%; width: var(--lead, 14px); height: 1.5px; background: #ffd45a; }
   .stage .f3-level { translate: -50% 4px; text-align: center; }
   .f3-level:hover { border-color: var(--hs-hi); }
   .f3-eq { padding: 2px 10px; background: rgba(13, 24, 44, .86); border: 1px solid rgba(140, 180, 230, .45); transition: opacity .2s, background .2s; }
@@ -276,8 +281,8 @@
   .hs-wind button[aria-pressed="true"] { background: #d9ecff; color: #10305a; font-weight: 700; }
   .hs-wind p { margin: 3px 6px 0; font-size: 12px; line-height: 1.4; color: #c9d6e8; }
   /* 分層展開：左側的樓層切換按鈕，由上到下的順序和實際樓層一樣 */
-  .hs-levels { position: absolute; left: 12px; top: 12px; display: grid; gap: 3px; width: 138px; padding: 5px; border-radius: 12px; background: rgba(9, 15, 28, .78); border: 1px solid rgba(255, 255, 255, .16); }
-  .hs-levels button { display: block; width: 100%; padding: 4px 10px; border: 0; border-radius: 7px; background: transparent; color: #dbe6f3; font: inherit; font-size: 13.5px; line-height: 1.5; text-align: left; white-space: nowrap; cursor: pointer; }
+  .hs-levels { position: absolute; left: 12px; top: 12px; display: grid; gap: 1px; width: 150px; padding: 5px; border-radius: 12px; background: rgba(9, 15, 28, .78); border: 1px solid rgba(255, 255, 255, .16); }
+  .hs-levels button { display: block; width: 100%; padding: 3px 8px; border: 0; border-radius: 7px; background: transparent; color: #dbe6f3; font: inherit; font-size: 13px; line-height: 1.45; text-align: left; white-space: nowrap; cursor: pointer; }
   .hs-levels button:hover { background: rgba(255, 255, 255, .12); } .hs-levels button:focus-visible { outline: 2px solid var(--hs-hi); outline-offset: -2px; }
   .hs-levels button[aria-pressed="true"] { background: var(--hs-hi); color: #1a1405; font-weight: 700; }
   .hs-levels hr { width: calc(100% - 12px); margin: 2px 6px; border: 0; border-top: 1px solid rgba(255, 255, 255, .18); }
@@ -771,8 +776,8 @@
         <li>冰水主機、冷卻水塔、MAU 的單機容量是假設，台數會隨單機容量反比變動。</li>
         <li>單一期的數字由全園區均分而來，台積電沒有公布各期的產能與面積。</li>
         <li>環評差異分析報告第 3、4 章沒有冷卻水塔、冰水主機的數量，所以機組台數沒有原始資料可以對照。</li>
-        <li>3D 模型：五期廠房與廠務棟的位置、辦公棟輪廓、道路、高鐵、台鐵、捷運、水系與公共建設來自 OpenStreetMap，是真實的；高鐵列車、車輛與樹木是示意；氣流與水氣的方位、相對快慢取自本專案的風向分析，但畫面上的流速放大過，也沒有計算繞流；住宅、商店與其他公司的廠房沒有畫出來。廠房長度依模型算出的潔淨室面積繪製，各層高度、外牆造型與室內配置是示意；公共建設多數沒有高度資料，高度是預設值；半屏山是用四個峰的高程連成的近似造型。</li>
-        <li>廠房外觀：本組參考<a href="https://pr.tsmc.com/chinese/gallery-fabs-outside" target="_blank" rel="noopener">台積電新聞中心的廠房照片</a>設計的示意造型，不是高雄廠的實際外觀；太陽能板、門廳與廣場也是示意。招牌是依台積電商標手繪的近似圖案，商標權屬台積電，本頁是課程作業，與台積電無關。</li>
+        <li>3D 模型：五期廠房與廠務棟的位置、辦公棟輪廓、道路、高鐵、台鐵、捷運、水系與公共建設來自 OpenStreetMap，是真實的；高鐵列車、車輛與樹木是示意；氣流與水氣的方位、相對快慢取自本專案的風向分析，但畫面上的流速放大過，也沒有計算繞流；住宅、商店與其他公司的廠房沒有畫出來。廠房長度依模型算出的潔淨室面積繪製，各層高度依本組取得的建築高層資料，地下室沒有畫；外牆造型與室內配置是示意；公共建設多數沒有高度資料，高度是預設值；半屏山是用四個峰的高程連成的近似造型。</li>
+        <li>廠房外觀：本組參考<a href="https://pr.tsmc.com/chinese/gallery-fabs-outside" target="_blank" rel="noopener">台積電新聞中心的廠房照片</a>設計的示意造型，不是高雄廠的實際外觀；太陽能板、門廳與廣場、化學槽車的專用門與卸料區也是示意，實際動線要依消防與化學品管理規定設計。招牌是依台積電商標手繪的近似圖案，商標權屬台積電，本頁是課程作業，與台積電無關。</li>
         <li>單棟配置：P1 與 P2 中心相距約 265 m，留 12 m 通道後單棟最長 253 m，一層最多約 5.7 萬 m² 潔淨室。超過時往上疊第二層，最多兩層，所以單期產能有上限。兩層潔淨室是本組為了避免廠房重疊而設的配置，不是台積電公布的設計；廠務棟的平面依圖資，兩層樓、總高 28 m 是示意；設備放不下時會往空地側加長。管橋以封閉廊道連接廠房與廠務棟，位置與斷面也是示意。</li>
         <li>3D 模型裡每一台設備都是一個模型，數量等於試算結果；排氣洗滌塔、真空泵、尾氣處理、製程冷卻水熱交換器、泵的台數來自沒有公開來源的假設，乾盤管與配電盤只表示位置。</li>
       </ul>
@@ -869,6 +874,14 @@ const ANCHORS = {
  * 潔淨室面積超過一層放得下的量時，往上疊第二層潔淨室（連同自己的下夾層與天花板夾層），不再往兩側加長，廠房才不會重疊。
  * 最多兩層，再多就超過基地能容納的規模，由產能上限擋下來。
  * ============================================================ */
+/* 廠房樓層高度，由使用者提供的建築完成面高層（19.2、26.15、32.6、42.6、51.1 m）換算；19.2 當作 1 樓地面，地下室不做。
+ * 資料沒有註明各層用途；42.6～51.1 使用者說明「好像是給管線走的」，其餘用途是本組依晶圓廠常見的剖面配置。 */
+const ELEV = { f1: 19.2, f2: 26.15, f3: 32.6, f4: 42.6, rf: 51.1, ceiling: 6.2 };      // ceiling：3 樓內潔淨室地板到天花板的高度（示意），其上是天花板夾層
+// 每一層的樓層名稱；兩層潔淨室時往上順推
+function floorNames(storeys) {
+  const t = { usub: "1F" }; for (let i = 0; i < storeys; i++) { const s = i ? String(i + 1) : ""; t["csub" + s] = `${2 + i * 2}F`; t["clean" + s] = t["plenum" + s] = `${3 + i * 2}F`; }
+  t.mech = `${2 + storeys * 2}F`; t.roof = "RF"; return t;
+}
 const PLOT = { wid: 224.4, maxLen: 253, maxStoreys: 2, minUpperLen: 45, maxPhases: 5 };
 PLOT.maxArea = PLOT.maxLen * PLOT.wid * PLOT.maxStoreys;
 function layoutPlan(area) {
@@ -1158,7 +1171,7 @@ function computeModel(p) {
   };
 }
 
-window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, PLOT, layoutPlan, maxWspm, splitCount };
+window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, ELEV, floorNames, PLOT, layoutPlan, maxWspm, splitCount };
 </script>
 
 <!-- three.js r149（MIT 授權）、周邊圖資（© OpenStreetMap contributors，ODbL）與 3D 場景程式，建置時嵌入 -->
@@ -1570,7 +1583,7 @@ function makeColors() {
   Object.assign(C, {
     white: rgb(0xf3f5f8), body: rgb(0xe2e7ed), dark: rgb(0x3a4350), mid: rgb(0x8f9aab), steel: rgb(0xb7c0cb), black: rgb(0x1b212a),
     blue: rgb(0x2f7fe6), air: rgb(0x4a98ee), chw: rgb(0x16b39c), cw: rgb(0xf08a3c), green: rgb(0x3fd07a), frp: rgb(0xdde4db),
-    red: rgb(0xd2141c), char: rgb(0x474d55), solar: rgb(0x1d3a66), yellow: rgb(0xf2c744), pump: rgb(0x4f6488), screen: rgb(0x5cc0ff), pale: rgb(0xd3dae2)
+    red: rgb(0xd2141c), char: rgb(0x474d55), galv: rgb(0x74818f), solar: rgb(0x1d3a66), yellow: rgb(0xf2c744), pump: rgb(0x4f6488), screen: rgb(0x5cc0ff), pale: rgb(0xd3dae2)
   });
 }
 const P = {};
@@ -1692,6 +1705,12 @@ function makePrototypes() {
     blob(0, 5, 0, fine ? 2.7 : 3, .95, fine ? 1 : 0); blob(.9, 6.6, .5, fine ? 1.7 : 2, .9, 0);
     return m.geometry();
   };
+  P.tanker = make(m => {    // 槽車：全長約 12 m、全高 3.8 m，用來對照管橋的淨高
+    m.bev(4.7, 1.95, 0, 2.3, 2.5, 2.4, C.white, .25); m.box(5.87, 2.35, 0, .06, .95, 2.1, C.black); m.box(5.9, 1.05, 0, .1, .35, 2.2, C.mid); m.box(-.3, .95, 0, 11.4, .28, 1.1, C.dark);
+    m.cyl(-1.3, 2.28, 0, 1.17, 8.6, C.steel, "x", 22); m.cyl(-5.75, 2.28, 0, .75, .3, C.steel, "x", 22, 1.17); m.cyl(3.15, 2.28, 0, 1.17, .3, C.steel, "x", 22, .75);
+    for (const x of [-4.4, -1.3, 1.8]) m.cyl(x, 2.28, 0, 1.2, .12, C.mid, "x", 22); m.box(-1.3, 3.5, 0, 7.4, .08, .8, C.mid); for (const x of [-3.6, -1.3, 1]) m.cyl(x, 3.64, 0, .3, .32, C.mid, "y", 12); m.box(-1.3, 2.28, 0, 8.4, .3, 2.37, C.air);
+    for (const x of [-4.9, -3.6, 1.9, 4.6]) for (const z of [-1, 1]) m.cyl(x, .52, z, .52, .34, C.black, "z", 16);
+  });
   P.tree = makeTree(true); P.treeLite = makeTree(false);
   P.pier = new T.BoxGeometry(2.2, 1, 2.2).translate(0, .5, 0);
 }
@@ -1824,6 +1843,7 @@ function buildEnvironment() {
       colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
     }
     geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+    { const ix = geo.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (pos.getY(ix[i]) > -3 || pos.getY(ix[i + 1]) > -3 || pos.getY(ix[i + 2]) > -3) keep.push(ix[i], ix[i + 1], ix[i + 2]); geo.setIndex(keep); }      // 只留山體，外圍的平面不畫
     const hill = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); hill.castShadow = true; still(hill);
   }
 
@@ -1998,8 +2018,11 @@ function exterior(len, wid, H, m, withRoof, half, lobby) {
   g.add(trim.mesh(m(M.vcMetal)));
   return g;
 }
-// 門廳只在 +Z 側沒有被廠務棟佔滿時才放
-function lobbyFits(cp, dims) { return dims.len > 150 && (cp.side !== "z" || dims.len / 2 - 94 > cp.x + cp.len / 2 - Math.max(0, 0)); }
+// 門廳與廣場只在 +Z 側有空地時才放：沒被廠務棟佔滿，前方 95 m 內也沒有別棟廠房（P4 前面就是 P5，所以不放）
+function lobbyFits(cp, dims, f) {
+  if (Object.values(SITE.fabs).some(o => { if (o === f) return false; const q = f.toLocal([o.cx, o.cy]); return Math.abs(q[0]) < o.plotLen && q[1] > 0 && q[1] - o.plotWid / 2 < f.plotWid / 2 + 95; })) return false;
+  return dims.len > 150 && (cp.side !== "z" || dims.len / 2 - 94 > cp.x + cp.len / 2);
+}
 // half 是洗滌塔佔用的半寬，主風管要讓到外側
 function roofDeck(m, len, wid, y, half = 0) {
   for (const s of [-1, 1]) {
@@ -2029,18 +2052,56 @@ function cubExterior(cp, m, withRoof) {
   if (withRoof) { const q = new T.Mesh(scaleUV(new T.BoxGeometry(len, .6, wid), len, wid), m(M.roof)); q.position.y = H; q.castShadow = q.receiveShadow = true; g.add(q); }
   return g;
 }
+// 管橋底面高度與防撞桿的淨高。大型車全高上限 4 m，槽車要能輕鬆通過，所以防撞桿底下留 5.5 m（從鋪面量起，鋪面在 y = .46）
+const BRIDGE_Y = 8, BAR_CLEAR = 5.5;
 // 廠房與廠務棟之間的管橋：冰水、冷卻水等管線走在封閉的廊道裡，架在 Clean SubFab 的高度，底下可以通車
 function pipeBridge(cp, dims, off, mat) {
   const onZ = cp.side === "z", s = Math.sign(onZ ? cp.z : cp.x), from = onZ ? off[1] + s * dims.wid / 2 : off[0] + s * dims.len / 2, to = (onZ ? cp.z : cp.x) - s * cp.wid / 2;
-  const mid = (from + to) / 2, L = Math.abs(to - from) + 1, lim = (onZ ? dims.len : dims.wid) / 2 - 16, c0 = onZ ? cp.x : cp.z, at = clamp(c0 - Math.sign(c0 || -1) * (cp.len / 2 - 10), -lim, lim), W = 14, y0 = 7.6, h = 7.4, m = new Mesher();
+  const mid = (from + to) / 2, L = Math.abs(to - from) + 1, lim = (onZ ? dims.len : dims.wid) / 2 - 16, c0 = onZ ? cp.x : cp.z, at = clamp(c0 - Math.sign(c0 || -1) * (cp.len / 2 - 10), -lim, lim), W = 14, y0 = BRIDGE_Y, h = HEIGHT.usub + HEIGHT.csub - BRIDGE_Y - .2, m = new Mesher();
   m.box(0, y0 - .35, 0, W + .5, .7, L, C.mid); m.box(0, y0 + h / 2, 0, W, h, L, C.white); m.box(0, y0 + h + .2, 0, W + .7, .4, L, C.steel);                       // 底梁、廊身、屋面
   for (const k of [-1, 1]) {
-    m.box(k * (W / 2 + .04), y0 + 4.5, 0, .08, 2, L - 1.6, C.dark); m.box(k * (W / 2 + .06), y0 + 1.1, 0, .1, .45, L, C.air);                                          // 帶狀窗與識別色帶
+    m.box(k * (W / 2 + .04), y0 + h * .64, 0, .08, h * .32, L - 1.6, C.dark); m.box(k * (W / 2 + .06), y0 + 1.1, 0, .1, .45, L, C.air);                                          // 帶狀窗與識別色帶
     const n = Math.max(3, Math.round(L / 3)); for (let i = 0; i <= n; i++) m.box(k * (W / 2 + .14), y0 + h / 2, -L / 2 + .3 + (L - .6) / n * i, .22, h, .22, C.pale);      // 立柱線條
   }
-  const rows = Math.max(2, Math.round(L / 12)); for (let i = 0; i < rows; i++) { const z = -L / 2 + L * (i + .5) / rows; for (const k of [-1, 1]) m.box(k * (W / 2 - 1.4), (y0 - .7) / 2, z, 1, y0 - .7, 1, C.steel); m.box(0, y0 - 1.1, z, W - 1, .8, .9, C.steel); }      // 門型支柱
+  const rows = Math.max(2, Math.round(L / 12)); for (let i = 0; i < rows; i++) { const z = -L / 2 + L * (i + .5) / rows; for (const k of [-1, 1]) { const x = k * (W / 2 - 1.4), hc = y0 - 1.5; for (const e of [-1, 1]) m.box(x + e * .42, hc / 2, z, .1, hc, .8, C.galv); m.box(x, hc / 2, z, .74, hc, .1, C.galv); m.box(x, .12, z, 1.3, .24, 1.3, C.mid); }      // H 型鋼柱與柱腳板
+    for (const e of [-1, 1]) m.box(0, y0 - 1.1 + e * .36, z, W - 1, .08, .7, C.galv); m.box(0, y0 - 1.1, z, W - 1, .66, .1, C.galv); }      // H 型鋼橫梁
+  // 防撞桿：鋼管橫桿沿整個跨距，用吊桿掛在橋底兩側外緣，比橋底結構更低、更靠外，過高的車輛會先碰到它
+  const barY = .46 + BAR_CLEAR + .23, nh = Math.max(4, Math.round(L / 3));
+  for (const k of [-1, 1]) {
+    const x = k * (W / 2 + .75); m.cyl(x, barY, 0, .17, L - .6, C.galv, "z", 14);
+    for (let i = 0; i < nh; i++) { const z = -L / 2 + .9 + (L - 1.8) / (nh - 1) * i; m.box(x, (barY + y0 - .35) / 2, z, .16, y0 - .35 - barY, .16, C.galv); m.box(k * (W / 2 + .4), y0 - .35, z, .9, .16, .16, C.galv); m.cyl(x, barY, z, .23, .14, C.mid, "z", 12); }      // 吊桿、出挑托架、管夾
+  }
   const g = m.geometry(); if (!onZ) g.rotateY(Math.PI / 2); g.translate(onZ ? at : mid, 0, onZ ? mid : at);
   const mesh = new T.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+}
+/* 化學槽車動線：和人員大門分開。廠務棟遠離大門的那一端設專用門、車道與卸料區（防溢堤、鋼構雨棚、卸料櫃、緊急沖淋）；
+ * 靠大門的那一端用圍籬加綠籬封住，槽車開不到大門前。座標是廠務棟局部座標：X 沿長邊，廠房在 −Z 側。
+ * 都是示意，實際配置要依消防與化學品管理規定設計。 */
+function chemSide(f, cp, dims, off) {
+  const onZ = cp.side === "z", e = onZ ? -1 : 1, X = cp.len / 2, Z = cp.wid / 2, z1 = f.yard[3], m = new Mesher(), flat = (a, b, p, q, y, col2) => m.quad([Math.min(a, b), y, q], [Math.max(a, b), y, q], [Math.max(a, b), y, p], [Math.min(a, b), y, p], col2, UP);
+  const gap = onZ ? Math.abs(cp.z) - Z - (off[1] + dims.wid / 2) : Math.abs(cp.x) - Z - (off[0] + dims.len / 2), outer = (onZ ? z1 : f.yard[1]) - ((onZ ? cp.z : cp.x) + Z);
+  const at = d => e * (X + d), asphalt = rgb(0x6d7278), white = rgb(0xf4f5f2);
+  // 車道：專用門開在基地外側（背對廠房），進來後繞行卸料區，再由同一個門離開；不開向隔壁廠，才不會碰到別棟的大門
+  const gx = at(19), gz = Z + outer; flat(at(2), at(28), -Z - 6, Z + 6, .5, asphalt); flat(gx - 9, gx + 9, Z + 4, gz + 1, .5, asphalt);
+  for (let k = 0; k < 4; k++) flat(gx - .2, gx + .2, gz - 3 - k * 3.8, gz - 1 - k * 3.8, .53, white);
+  // 卸料區：防溢堤圍起來的混凝土坪，上面是鋼構雨棚
+  const bx = at(12), bw = 15, bl = 34; flat(bx - bw / 2, bx + bw / 2, -bl / 2, bl / 2, .54, rgb(0xb4b8ba)); for (const k of [-1, 1]) { m.box(bx + k * bw / 2, .68, 0, .4, .36, bl, C.yellow); m.box(bx, .56, k * bl / 2, bw, .1, 1.4, C.yellow); }
+  for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -bl / 2 + 3 + i * (bl - 6) / 3, x = bx + k * (bw / 2 - .9); for (const g of [-1, 1]) m.box(x + g * .2, 3.9, z, .08, 6.9, .42, C.galv); m.box(x, 3.9, z, .36, 6.9, .08, C.galv); }
+  for (let i = 0; i < 4; i++) m.box(bx, 7.2, -bl / 2 + 3 + i * (bl - 6) / 3, bw, .5, .25, C.galv); m.bev(bx, 7.75, 0, bw + 2, .5, bl, C.white, .15);
+  for (let i = 0; i < 4; i++) { const z = -10.5 + i * 7; m.bev(at(3.2), 1.6, z, 1.1, 2.2, 2.6, i % 2 ? C.steel : C.white, .08); m.cyl(at(1.6), 3.6, z, .14, 3.4, i % 2 ? C.yellow : C.chw, "x", 10); }      // 卸料櫃與接進廠務棟的管線
+  m.box(at(4.4), 1.9, 14.5, .18, 2.8, .18, C.green); m.box(at(5), 3.2, 14.5, 1.2, .12, .12, C.green); m.box(at(5.4), 3.05, 14.5, .5, .2, .5, C.green);                                       // 緊急沖淋
+  for (let i = 0; i < 6; i++) m.cyl(at(21), 1, -12.5 + i * 5, .13, 1.1, C.yellow, "y", 10);
+  // 專用門：警衛亭、柵欄與門柱
+  const by = gz - 6, bxs = gx + e * 12.5; m.bev(bxs, 2, by, 3.4, 3.1, 4, C.white, .15); m.box(bxs, 2.3, by, 3.46, 1.1, 4.06, C.black); m.box(bxs, 3.75, by, 4.4, .25, 5, C.char); for (const k of [-1, 1]) { m.box(gx + k * 9.6, 1.2, by, .5, 1.5, .5, C.char); m.box(gx + k * 4.8, 1.75, by, 9.4, .18, .18, C.yellow); }
+  // 圍籬與綠籬：封住管橋那條通道，以及廠務棟外側的環廠道路
+  const hedge = rgb(0x5f8f45), runs = [[-e * (X - 1), -e, -Z - gap + .5, -Z - .6], [-e * (X - 1), -e, Z + .6, Z + outer - 5]];
+  // 卸料區那一端若緊鄰另一棟廠房，也要隔開
+  const next = Object.values(SITE.fabs).some(o => { if (o === f) return false; const q2 = f.toLocal([o.cx, o.cy]), u = onZ ? q2[0] : q2[1], v = onZ ? q2[1] : q2[0]; return u < 0 && u > -340 && Math.abs(v) < 150; }); if (next) runs.push([at(29), e, -Z - 6, Z + outer - 5]);
+  for (const [fx, dir, p, q] of runs) {
+    const L = q - p, n = Math.max(2, Math.round(L / 3)); for (let i = 0; i <= n; i++) m.box(fx, 1.7, p + L / n * i, .16, 2.5, .16, C.char); for (const y of [.75, 2.8]) m.box(fx, y, (p + q) / 2, .1, .1, L, C.char); for (let z = p + .3; z < q; z += .42) m.box(fx, 1.75, z, .05, 2.1, .05, C.char);
+    m.bev(fx + dir * 1.6, 1.15, (p + q) / 2, 1.5, 1.4, L, hedge, .25);
+  }
+  return { mesh: m.mesh(M.vcMetal), trucks: [[bx, 2, -Math.PI / 2], [at(23.5), Z + 2, Math.PI / 2]], gate: [gx, gz] };
 }
 
 /* ============================================================
@@ -2058,6 +2119,7 @@ function buildCampus(info) {
   const pads = new Mesher(), dims = info.plan, H = totalHeight(dims.storeys), r = rng(9);
   campusPlumes = [];
   const trees = [], treeCols = [], greens = GREENS.map(col), cars = [], carCols = [], paint = [0xffffff, 0xcfd5dc, 0x414a57, 0x3f6fa8, 0xb4483a].map(col), scrubs = [], towers = [], towerCols = [], racks = [];
+  const tankers = [];
   const quadOn = (f, x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => f.toWorld(x, z));
   const worldMat = (f, x, y, z, ry = 0, s = 1) => { const w = f.toWorld(x, z); return mat4(w[0], y, -w[1], f.ang + ry, s, s, s); };
   // 顯示範圍是單一期時只有 P1：其他期的廠房、鋪面、廠務棟、辦公棟與標籤都不建
@@ -2072,7 +2134,7 @@ function buildCampus(info) {
   for (const f of plots) { const [x0, x1, z0, z1] = f.yard; flatPolys(pads, [quadOn(f, x0 + 9, x1 - 9, z0 + 9, z1 - 9)], .4, rgb(0x7b8188)); }
   for (const f of plots) { const [x0, x1, z0, z1] = f.yard; flatPolys(pads, [quadOn(f, x0 + 18, x1 - 18, z0 + 18, z1 - 18)], .46, rgb(0xc3c7c9)); }
 
-  SITE.built = [];
+  SITE.built = []; SITE.doors = []; SITE.gates = [];          // doors：人員大門；gates：槽車專用門
   plots.forEach((f, i) => {
     const built = i < info.phases, off = fabOffset(f, dims);
     const centre = f.toWorld(off[0], off[1]);
@@ -2084,27 +2146,32 @@ function buildCampus(info) {
     SITE.built.push({ name: f.name, f, len: dims.len, wid: dims.wid, off });
     const cp = cubPlan(f, info);
     if (f !== SITE.p1) {
-      const g = exterior(dims.len, dims.wid, H, x => x, true, scrubHalf(scrubMats(info.scrubbers, dims.len, H)), lobbyFits(cp, dims)); g.position.set(centre[0], 0, -centre[1]); g.rotation.y = f.ang; campusGroup.add(g); pickShells.push(g);
+      const g = exterior(dims.len, dims.wid, H, x => x, true, scrubHalf(scrubMats(info.scrubbers, dims.len, H)), lobbyFits(cp, dims, f)); g.position.set(centre[0], 0, -centre[1]); g.rotation.y = f.ang; campusGroup.add(g); pickShells.push(g);
       const cg = cubExterior(cp, x => x, true), cc = f.toWorld(cp.x, cp.z); cg.position.set(cc[0], 0, -cc[1]); cg.rotation.y = f.ang + cp.ry; campusGroup.add(cg); pickShells.push(cg);
       for (const [x, y, z, ry] of scrubMats(info.scrubbers, dims.len, H)) scrubs.push(worldMat(f, off[0] + x, y, off[1] + z, ry));
       const tw = towerMats(cp, info.towers, info.towerStandby, cp.H + .3), q = new T.Matrix4().compose(new T.Vector3(cc[0], 0, -cc[1]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), f.ang + cp.ry), new T.Vector3(1, 1, 1));
       tw.list.forEach(([x, y, z, s], k) => { towers.push(q.clone().multiply(mat4(x, y, z, 0, s, s, s))); towerCols.push(tw.colors[k]); if (k % 3 === 0 && k < info.towers - info.towerStandby) campusPlumes.push(new T.Vector3(x, 12.5 * s, z).applyMatrix4(q)); });
       const rk = pipeBridge(cp, dims, off, M.vcMetal); rk.position.set(f.cx, 0, -f.cy); rk.rotation.y = f.ang; campusGroup.add(rk);
     }
-    if (lobbyFits(cp, dims)) {                                          // 入口廣場：草坪圓島、車道、步道鋪面、旗桿與行道樹
+    const cw = f.toWorld(cp.x, cp.z), frame = new T.Matrix4().compose(new T.Vector3(cw[0], 0, -cw[1]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), f.ang + cp.ry), new T.Vector3(1, 1, 1));
+    const chem = chemSide(f, cp, dims, off); chem.mesh.applyMatrix4(frame); nearGroup.add(chem.mesh); for (const [x, z, ry] of chem.trucks) tankers.push(frame.clone().multiply(mat4(x, .5, z, ry)));
+    if (lobbyFits(cp, dims, f)) { const p = f.toWorld(off[0] + dims.len / 2 - 62, off[1] + dims.wid / 2 + 20); SITE.doors.push([p[0], -p[1]]); }
+    const gate = new T.Vector3(chem.gate[0], 0, chem.gate[1]).applyMatrix4(frame), clearGate = p => Math.hypot(p[0] - gate.x, -p[1] - gate.z) > 15; SITE.gates.push([gate.x, gate.z]);
+    if (lobbyFits(cp, dims, f)) {                                          // 入口廣場：草坪圓島、車道、步道鋪面與行道樹（不放旗桿與旗幟）
       const cx = off[0] + dims.len / 2 - 62, zf = off[1] + dims.wid / 2, oval = (rx, rz, cz) => Array.from({ length: 40 }, (_, k) => f.toWorld(cx + Math.cos(k / 40 * 6.2832) * rx, cz + Math.sin(k / 40 * 6.2832) * rz));
       flatPolys(pads, [quadOn(f, cx - 38, cx + 60, zf + 14, zf + 78)], .5, rgb(0xd9dad6)); flatPolys(pads, [oval(34, 21, zf + 48)], .54, rgb(0x6d7278)); flatPolys(pads, [oval(25.5, 12.5, zf + 48)], .58, rgb(0x86b05f)); flatPolys(pads, [oval(9, 5, zf + 48)], .62, rgb(0x7fb4cf));
       for (const x of [40, 49, 58]) flatPolys(pads, [quadOn(f, cx + x - 3.4, cx + x + 3.4, zf + 18, zf + 74)], .56, rgb(0x86b05f));
       for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832; if (Math.abs(Math.sin(a)) < .93) tree(f.toWorld(cx + Math.cos(a) * 19, zf + 48 + Math.sin(a) * 9), .62 + r() * .15); }
       for (const x of [40, 49, 58]) for (let k = 0; k < 6; k++) tree(f.toWorld(cx + x, zf + 22 + k * 9.6), .6 + r() * .15);
-      const pole = new Mesher(); for (let k = 0; k < 3; k++) { pole.cyl(-5 + k * 5, 7.5, 0, .14, 15, C.white, "y", 8); } pole.box(-4, 13.4, 0, 2, 1.8, .06, C.red); pole.box(1, 13.4, 0, 2, 1.8, .06, C.white); pole.box(6, 13.4, 0, 2, 1.8, .06, C.red);
-      const pm = pole.mesh(M.vcMetal), pw = f.toWorld(cx + 18, zf + 31); pm.position.set(pw[0], .5, -pw[1]); pm.rotation.y = f.ang; nearGroup.add(pm);
       for (let k = 0; k < 4; k++) { cars.push(worldMat(f, cx - 22 + k * 13, .58, zf + 29.5 + Math.abs(k - 1.5) * 1.6, 0)); carCols.push(paint[k % paint.length]); }
     }
     // 沿基地邊緣種樹
     const [x0, x1, z0, z1] = f.yard;
-    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) { const l = Math.hypot(bx - ax, bz - az); for (let d = 5; d < l; d += 13) { const p = f.toWorld(lerp(ax, bx, d / l) + Math.sign(-(ax + bx)) * 4.5 * (ax === bx ? 1 : 0), lerp(az, bz, d / l) + Math.sign(-(az + bz)) * 4.5 * (az === bz ? 1 : 0)); if (!inPlot(p, 26) && !inOffice(p)) tree(p, .95 + r() * .4); } }
+    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) { const l = Math.hypot(bx - ax, bz - az); for (let d = 5; d < l; d += 13) { const p = f.toWorld(lerp(ax, bx, d / l) + Math.sign(-(ax + bx)) * 4.5 * (ax === bx ? 1 : 0), lerp(az, bz, d / l) + Math.sign(-(az + bz)) * 4.5 * (az === bz ? 1 : 0)); if (!inPlot(p, 26) && !inOffice(p) && clearGate(p)) tree(p, .95 + r() * .4); } }
   });
+
+  // 槽車：一台停在卸料區，一台正從專用門進來
+  if (tankers.length) nearGroup.add(instanced(P.tanker, M.vcMetal, tankers));
 
   // 辦公棟：第一棟跟著 P1，第二棟在 P3 之後才出現
   offices.forEach((ring, i) => {
@@ -2205,7 +2272,9 @@ function buildFx() {
 /* ============================================================
  * P1 的細部模型與廠務棟（參數改變時重建）
  * ============================================================ */
-const HEIGHT = { usub: 7.5, csub: 7, clean: 6.2, plenum: 4.8, mech: 8.5, roof: 0 };
+// 層高由建築完成面高層換算（window.FabModel.ELEV）；1 樓地面是場景的 y = 0
+const EL = window.FabModel.ELEV;
+const HEIGHT = { usub: EL.f2 - EL.f1, csub: EL.f3 - EL.f2, clean: EL.ceiling, plenum: EL.f4 - EL.f3 - EL.ceiling, mech: EL.rf - EL.f4, roof: 0 };
 const MODULE = HEIGHT.csub + HEIGHT.clean + HEIGHT.plenum;           // 一層潔淨室連同它的下夾層與天花板夾層
 const totalHeight = st => HEIGHT.usub + MODULE * st + HEIGHT.mech;
 const levelDefs = st => { const a = [["usub", "usub"]]; for (let i = 0; i < st; i++) for (const k of ["csub", "clean", "plenum"]) a.push([i ? k + (i + 1) : k, k, i]); a.push(["mech", "mech"], ["roof", "roof"]); return a; };
@@ -2243,7 +2312,7 @@ function buildFab(info) {
   const columns = (lv, h) => { const a = []; for (let x = -len / 2 + 9; x < len / 2; x += 12) for (let z = -wid / 2 + 8; z < wid / 2; z += 12) a.push(mat4(x, 0, z, 0, 1, h - .7, 1)); const im = instanced(P.column, concrete, a, { cast: false, receive: false }); im.userData.deco = true; lv.inner.add(im); };
 
   // 外殼：剖面時會被切開，展開時整個收起來
-  shellP1 = exterior(len, wid, H, clipMat, false, 0, lobbyFits(cubPlan(f, info), info.plan)); fabGroup.add(shellP1);
+  shellP1 = exterior(len, wid, H, clipMat, false, 0, lobbyFits(cubPlan(f, info), info.plan, f)); fabGroup.add(shellP1);
 
   // ----- Utility SubFab：柱列、主管路、製程冷卻水熱交換器、配電盤 -----
   {
@@ -2255,7 +2324,7 @@ function buildFab(info) {
     const n = info.pcwHx, per = 12, hx = [], cols = [];
     for (let i = 0; i < n; i++) { hx.push(mat4(-len / 2 + 22 + (i % per) * 6.5, 0, wid * .06 + Math.floor(i / per) * 5, 0)); cols.push(i >= n - info.pcwHxStandby ? new T.Color(.5, .53, .57) : new T.Color(1, 1, 1)); }
     place(lv, "hx", P.hx, hx, { colors: cols, foot: [5.4, 3], h: 3.4, y: .1, zone: () => "a" });
-    const gear = [], rows = Math.max(3, Math.floor((wid - 48) / 6.6)); for (let i = 0; i < rows; i++) gear.push(mat4(len / 2 - 14, 0, -wid / 2 + 24 + i * 6.6, 0, 3.2, 2.6, 5.2));
+    const gear = [], gr = Math.max(3, Math.floor((wid - 48) / 6.6)); for (let i = 0; i < gr; i++) gear.push(mat4(len / 2 - 14, 0, -wid / 2 + 24 + i * 6.6, 0, 3.2, 2.6, 5.2));
     place(lv, "gear", P.cube, gear, { mat: M.gear, foot: [4.4, 6.4], h: 3.4, y: .1, zone: () => "a" });
   }
 
@@ -2314,7 +2383,7 @@ function buildFab(info) {
       pick(litho, wantL); pick(other, wantO);
       const im = place(lp, "ffu", P.ffu, cells.map(([i, j]) => mat4(fx + i * pitch + .6, .06, fz + j * pitch + .6)), { mat: M.ffu, cast: false, foot: [1.2, 1.2], h: 3.4, y: .5, zone: () => "a" });
       im.userData.noPick = true; grid.userData.eq = "ffu"; grid.userData.level = lp.id; lp.equip.ffu.proxy = grid;      // 近兩萬台逐一判斷太慢，點選改成判斷整面天花板
-      const tr = []; for (let x = -len / 2 + 9; x < len / 2; x += 12) tr.push(mat4(x, 3, 0, 0, .35, .9, wid - 2)); const ti = instanced(P.cube, clipMat(M.truss), tr, { cast: false, receive: false }); ti.userData.deco = true; lp.inner.add(ti);
+      const tr = []; for (let x = -len / 2 + 9; x < len / 2; x += 12) tr.push(mat4(x, HEIGHT.plenum - 1.5, 0, 0, .35, .7, wid - 2)); const ti = instanced(P.cube, clipMat(M.truss), tr, { cast: false, receive: false }); ti.userData.deco = true; lp.inner.add(ti);
     }
   }
 
@@ -2326,6 +2395,11 @@ function buildFab(info) {
     place(lv, "mau", P.mau, a, { colors: tint, foot: [Math.min(7, pitch), 18], h: 7, y: .1 });
     const m = new Mesher(), off0 = 19 + (rows - 1) * DEEP, duct = wid / 2 - off0 - 7; for (const s of [-1, 1]) { for (const o of [0, 1.4]) m.cyl(0, 6.4, s * (wid / 2 - off0 - o), .45, len - 24, C.chw, "x", 12); m.bev(0, 2, s * duct, len - 30, 2.6, 3.4, C.steel, .3); for (let k = 0; k < cols; k++) m.bev(-(cols - 1) * pitch / 2 + k * pitch, 1.8, s * (duct + 5), Math.min(2.2, pitch * .5), 1.8, 7, C.steel, .2); }
     const cross = Math.max(3, Math.round(len / 36)); for (let i = 0; i < cross; i++) m.bev(-len / 2 + len / cross * (i + .5), 1.8, 0, 3, 2, duct * 2, C.pale, .3);       // 送往各區的送風主管
+    // 42.6～51.1 m 這一層主要給管線走：中央是多排沿長向的管架，上下兩層
+    const bays = Math.max(2, Math.round((duct - 8) * 2 / 22)), rack = [[C.chw, .55], [C.chw, .55], [C.white, .45], [C.steel, .7], [C.yellow, .3], [C.air, .4], [C.white, .3]];
+    for (let b = 0; b < bays; b++) { const z0 = -(duct - 8) + (duct - 8) * 2 / bays * (b + .5);
+      rack.forEach(([c, rad], i) => { m.cyl(0, 5.2 + rad, z0 - 5.4 + i * 1.8, rad, len - 24, c, "x", 10); if (i % 2 === b % 2) m.cyl(0, 7 + rad * .8, z0 - 5.4 + i * 1.8, rad * .8, len - 24, rack[(i + 3) % 7][0], "x", 10); });
+      for (let x = -len / 2 + 18; x < len / 2 - 12; x += 12) { m.box(x, 5.05, z0, .3, .3, 13.4, C.mid); m.box(x, 6.85, z0, .3, .25, 13.4, C.mid); for (const k of [-1, 1]) m.box(x, 4, z0 + k * 6.6, .3, 8, .3, C.mid); } }
     addMesher(lv, m, true);
   }
 
@@ -2365,7 +2439,7 @@ function buildFab(info) {
     tw.list.forEach(([x, , z, s], i) => { if (i % 3 === 0 && i < info.towers - info.towerStandby) plumes.push({ local: new T.Vector3(x, 12.5 * s, z), parent: top.group }); });
     const pm = new Mesher(); for (const s of [-1, 1]) pm.cyl(0, 1, s * (cubWid / 2 - 1.6), .6, cubLen - 8, C.cw, "x", 12); addMesher(top, pm, true);
   }
-  SITE.fabDims = { len, wid, storeys, totalH: H, cubLen, cubWid, cubH };
+  SITE.fabDims = { len, wid, storeys, totalH: H, cubLen, cubWid, cubH, bridgeClear: BAR_CLEAR };
   SITE.home = { fab: fabGroup.position.clone(), cub: cubGroup.position.clone(), cubRy: cubGroup.rotation.y };
 }
 
@@ -2391,7 +2465,7 @@ function applyLabels(info) {
 
 /* ---------- 分層展開、剖面、選取 ---------- */
 // 展開時排成往右上走的階梯：每一層比下一層多往右、往後、往上一點，每層的設備都看得到
-function stairStep() { const n = levels.filter(l => !l.cub).length - 1, k = 5 / Math.max(5, n); return { x: Math.max(130, S_LEN() * .8) * k, y: 54 * k, z: -42 * k, n }; }
+function stairStep() { const n = levels.filter(l => !l.cub).length - 1, k = Math.pow(5 / Math.max(5, n), .6); return { x: Math.max(130, S_LEN() * .8) * k, y: 54 * k, z: -42 * k, n }; }
 // 廠務棟在展示台上的位置：階梯右下方的空位
 const cubStage = (s, d) => new T.Vector3(s.x * .5 + 30 + d.cubLen / 2, 0, d.wid / 2 - d.cubWid / 2 - 8).applyAxisAngle(UPV, SITE.p1.ang).add(SITE.home.fab);
 const S_LEN = () => (SITE.fabDims ? SITE.fabDims.len : 250);
@@ -2497,9 +2571,13 @@ function updateLabels() {
   if (stage) {                 // 展開：樓層多的時候標籤往下錯開
     const done = []; for (const l of labels.filter(q => q.kind === "level" && q.shown).sort((a, b) => a.sy - b.sy)) { const bw = l.bw || (l.bw = l.el.offsetWidth || 150); for (let k = 0; k < 9; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 6 && Math.abs(d.sy - l.sy) < 46); if (!c) break; l.sy = c.sy + 47; } done.push(l); }
   }
-  if (S.cut > .5) {            // 剖面：樓層標籤貼著左緣排好，不超出畫面也不互相蓋住
-    let last = 1e9; for (const l of labels.filter(q => q.kind === "level" && q.shown).sort((a, b) => b.sy - a.sy)) { const bw = l.bw || (l.bw = l.el.offsetWidth || 150); l.sx = Math.max(l.sx, bw + 8); l.sy = Math.min(l.sy, last - 47); last = l.sy; }
-  }
+  labelLayer.classList.toggle("cut", S.cut > .5 && !stage);
+  if (S.cut > .5 && !stage) {  // 剖面：每個標籤的高度就是那一層的中央，右端以引線接到樓層；只有實際間距放不下一行字時才微調
+    const ls = labels.filter(q => q.kind === "level" && q.shown), z = SITE.fabDims.wid / 2 - SITE.fabDims.wid * S.cutPos, at = (l, y) => { _v.set(-l.level.len / 2, y, z); l.level.group.localToWorld(_v); _v.project(camera); return [(_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h]; };
+    for (const l of ls) { const lh = l.level.kind === "roof" ? 9 : l.level.h, [ex, my] = at(l, lh / 2); l.edge = ex; l.sy = l.trueY = my; l.botY = at(l, 0)[1]; l.topY = at(l, lh)[1]; }
+    const col = Math.min(...ls.map(l => l.edge)) - 16; let last = 1e9;
+    for (const l of ls.sort((a, b) => b.sy - a.sy)) { const bw = l.el.offsetWidth || 180; l.sx = Math.max(col, bw + 6); l.sy = Math.min(l.sy, last - 23); last = l.sy; l.el.style.setProperty("--lead", Math.max(6, l.edge - l.sx).toFixed(0) + "px"); }
+  } else for (const l of labels) l.trueY = null;
   // 設備標籤彼此太近時往上錯開
   const eqs = labels.filter(l => l.kind === "eq" && l.shown).sort((a, b) => b.sy - a.sy), done = [];
   for (const l of eqs) { const bw = l.bw || (l.bw = l.el.offsetWidth || 110); for (let k = 0; k < 12; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 4 && Math.abs(d.sy - l.sy) < 27); if (!c) break; l.sy = c.sy - 27.5; } done.push(l); }
@@ -2554,7 +2632,7 @@ function views() {
   return {
     site: { ...siteV, explode: 0, cut: 0 },
     fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH))], az + 47 * DEG, 73 * DEG, [.16, .2, .1, .04]), explode: 0, cut: 0 },
-    cut: { target: local(-d.len * .21, d.totalH * .7, 0), radius: 138 * d.totalH / 34, az: az + 12 * DEG, pol: 75 * DEG, explode: 0, cut: 1 },
+    cut: { target: local(-d.len / 2 + 41 * d.totalH / 31.9, d.totalH * .66, 0), radius: 122 * d.totalH / 31.9, az: az - 9 * DEG, pol: 79 * DEG, explode: 0, cut: 1 },
     explode: { ...(stairs.length ? fitView(stairs, exAz, exPol, [.04, .03, .15, .1]) : siteV), explode: 1, cut: 0 }
   };
 }
@@ -2860,8 +2938,8 @@ window.Fab3D = {
     let minGap = Infinity; const b = SITE && SITE.built || [];          // 廠房之間最小的淨距，負值代表重疊
     for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const p = b[i].f.toLocal(b[j].f.toWorld(...b[j].off)); minGap = Math.min(minGap, Math.max(Math.abs(p[0] - b[i].off[0]) - b[i].len, Math.abs(p[1] - b[i].off[1]) - b[i].wid)); }
     return { ready: !!renderer, mode: S.mode, explode: S.explode, cut: S.cut, radius: S.radius, selected: S.selected, eq: S.eq, quality: S.quality, post: !!post, frameMs: S.slow,
-             levels: levels.map(l => l.id), ffuDrawn: count("plenum", "ffu"), toolsDrawn: sum("clean").reduce((s, l) => s + Object.entries(l.equip).reduce((q, [k, e]) => q + (k === "dcc" ? 0 : e.count), 0), 0), pumpsDrawn: count("csub", "pump"), equip: Object.fromEntries(levels.map(l => [l.id, Object.keys(l.equip)])),
-             buildings: b.map(x => x.name), minGap, envVisible: envGroup && envGroup.visible, zones: zoneGroup ? zoneGroup.userData.zones : 0, visibleLevels: levels.filter(l => l.group.visible).map(l => l.id),
+             levels: levels.map(l => l.id), heights: Object.fromEntries(levels.filter(l => !l.cub).map(l => [l.id, Math.round(l.h * 100) / 100])), cutLabels: labels.filter(l => l.kind === "level" && l.shown && l.trueY != null).map(l => ({ id: l.level.id, y: l.sy, mid: l.trueY, top: l.topY, bottom: l.botY })), ffuDrawn: count("plenum", "ffu"), toolsDrawn: sum("clean").reduce((s, l) => s + Object.entries(l.equip).reduce((q, [k, e]) => q + (k === "dcc" ? 0 : e.count), 0), 0), pumpsDrawn: count("csub", "pump"), equip: Object.fromEntries(levels.map(l => [l.id, Object.keys(l.equip)])),
+             buildings: b.map(x => x.name), doors: SITE.doors.length, gates: SITE.gates.length, doorToGate: Math.min(...SITE.doors.flatMap(d => SITE.gates.map(g => Math.hypot(d[0] - g[0], d[1] - g[1])))), minGap, envVisible: envGroup && envGroup.visible, zones: zoneGroup ? zoneGroup.userData.zones : 0, visibleLevels: levels.filter(l => l.group.visible).map(l => l.id),
              triangles: S.stats ? S.stats.tris : 0, calls: S.stats ? S.stats.calls : 0, labels: labels.length, wind: S.wind, airOn: Boolean(airOn()), windPhase: S.windPhase || 0, windDir: air ? air.common.uDir.value.toArray() : null, frames: S.frames || 0, steam: air ? air.steam.geometry.attributes.position.count : 0, dims: SITE && SITE.fabDims };
   }
 };
@@ -2871,7 +2949,7 @@ window.Fab3D = {
 <script id="ui">
 "use strict";
 (function () {
-  const { SITE, ANCHORS, DEFAULTS, PLOT, computeModel, layoutPlan, maxWspm, splitCount } = window.FabModel;
+  const { SITE, ANCHORS, DEFAULTS, PLOT, floorNames, computeModel, layoutPlan, maxWspm, splitCount } = window.FabModel;
   const clone = o => JSON.parse(JSON.stringify(o));
   const state = clone(DEFAULTS);          // 目前的假設
   const view = { scope: "campus" };        // 顯示範圍：phase 單一期、campus 全園區
@@ -3591,8 +3669,8 @@ window.Fab3D = {
       bayLabel(g, FAB.bx, z, xs, FAB.W, "乾盤管", "DCC");
     });
 
-    // --- 機械層：外氣空調箱 ---
-    level("mech", FAB, "機械層", `外氣空調箱 MAU ${num(m.total)} 台`, (g, z, h) => {
+    // --- 管線層：外氣空調箱 ---
+    level("mech", FAB, "管線層", `外氣空調箱 MAU ${num(m.total)} 台`, (g, z, h) => {
       const u = unitFor(m.total, 36), n = Math.ceil(m.total / u);
       const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(m.standby / u)), rows: 3, x0: 34, wAvail: FAB.W - 70, pitchMax: 66,
                                 bw: 50, bd: 24, bh: 28, z, cls: "k-air", deco: deco.mau });
@@ -3667,7 +3745,7 @@ window.Fab3D = {
     }
     const fx = x => FAB.bx + x, fy = zz => G - zz;
     const airPaths = [
-      `M${fx(-52)},${fy(Z.mech + 44)}H${fx(26)}`,                                                          // 外氣進機械層
+      `M${fx(-52)},${fy(Z.mech + 44)}H${fx(26)}`,                                                          // 外氣進管線層
       `M${fx(150)},${fy(Z.mech + 8)}V${fy(Z.plenum + 26)}`,                                                // MAU 送風到夾層
       ...[.3, .52, .74].map(f => `M${fx(xs * f)},${fy(Z.clean + HT.clean - 14)}V${fy(Z.clean + 20)}`),     // FFU 向下送風
       `M${fx(160)},${fy(Z.csub + HT.csub - 10)}H${fx(xs + SHAFT / 2)}V${fy(Z.plenum + 40)}H${fx(xs - 46)}` // 回風：SubFab → 回風道 → 夾層
@@ -3697,7 +3775,7 @@ window.Fab3D = {
       ["csub", "CLEAN SUBFAB", [["真空泵", num(ax.dryPumps * k), "台"], ["尾氣處理", num(ax.abatement * k), "台"]]],
       ["clean", "潔淨室", [["製程機台", num(out.tools.count * k), "台"], ["面積", compact(out.scale.area * k), "m²"]]],
       ["plenum", "天花板夾層", [["FFU", num(out.ffu.count * k), "台"]]],
-      ["mech", "機械層", [["外氣空調箱 MAU", num(m.total * k), "台"]]]
+      ["mech", "管線層", [["外氣空調箱 MAU", num(m.total * k), "台"]]]
     ];
     fabCo.forEach(([id, title, lines], i) => {
       callout(i, FAB.bx - 30, mid(id), "end", title, lines);
@@ -3728,7 +3806,7 @@ window.Fab3D = {
     heroInfo = {
       roof: { name: "屋頂", desc: "製程排氣在這裡經洗滌塔處理，再由煙囪排放。", items: [
         ["排氣洗滌塔", q(ax.scrubbers, "台"), `排氣量 ${compact(ax.exhaustCMH * k)} CMH；單台 ${compact(state.scrubberUnitCMH)} CMH（假設）`, "scrub"]] },
-      mech: { name: "機械層", desc: "外氣在這裡過濾、降溫、除濕，再送進下方的天花板夾層。", items: [
+      mech: { name: "管線層", desc: "各系統的主管線在這一層橫向分配；外氣空調箱沿兩側外牆排列，處理後的外氣往下送進天花板夾層。", items: [
         ["外氣空調箱 MAU", q(m.total, "台"), `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援；外氣 ${compact(m.oaCMH * k)} CMH`, "mau"],
         ["冷卻除濕負荷", `${compact(m.coolRT * k)} RT`, `楠梓設計焓 ${num(out.air.oa.h, 1)} kJ/kg`]] },
       plenum: { name: "天花板夾層", desc: "外氣和循環風在這裡混合，由 FFU 向下送進潔淨室；回風經乾盤管降溫後回到這一層。", items: [
@@ -3767,6 +3845,8 @@ window.Fab3D = {
       clone("csub", base.csub.map(it => [it[0], q(part[it[3]][i], "台"), it[2], it[3]]));
       clone("plenum", [["FFU", q(part.ffu[i], "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％`, "ffu"]]);
     }
+    const floors = floorNames(plan.storeys);
+    if (fab3d) for (const id of Object.keys(floors)) if (heroInfo[id]) heroInfo[id].floor = floors[id];
     renderHeroCard();
 
     /* ===== 3D 場景：P1 的模型永遠是單一期（真實台數，一台一個模型）；標籤上的數字跟著顯示範圍 ===== */
@@ -3793,7 +3873,7 @@ window.Fab3D = {
         lowN, medN, chillerStandby: sb, chwPumps: ax.chwPumps, cwPumps: ax.cwPumps, towers: t.total, towerStandby: t.standby, towerSide: Math.round(Math.min(15, Math.max(6, Math.sqrt(state.ctCellKW / 80))) * 10) / 10,      // 單格邊長：以每 m² 排熱 80 kW 換算（示意）
         labels: Object.assign({
           roof: ["屋頂", `排氣洗滌塔 ${num(ax.scrubbers * k)} 台`],
-          mech: ["機械層", `外氣空調箱 MAU ${num(m.total * k)} 台`],
+          mech: ["管線層", `外氣空調箱 MAU ${num(m.total * k)} 台`],
           usub: ["UTILITY SUBFAB", `製程冷卻水熱交換器 ${num(hxN * k)} 組`],
           cub: ["廠務棟 2 樓", `冰水主機 ${num(c.total * k)} 台`],
           cubpump: ["廠務棟 1 樓", `水泵 ${num((ax.chwPumps + ax.cwPumps) * k)} 台`],
@@ -3854,7 +3934,7 @@ window.Fab3D = {
     if (host.dataset.key !== key) {
       host.dataset.key = key;
       const btn = (id, text) => { const b = el("button", { type: "button", "data-level": id, text }); b.addEventListener("click", () => heroSelect(id || null)); return b; };
-      host.replaceChildren(btn("", "全部樓層"), el("hr"), ...fabLevels.map(id => btn(id, heroInfo[id].name.replace("（", " ").replace("層）", ""))), el("hr"), btn("cubroof", heroInfo.cubroof.name), btn("cub", heroInfo.cub.name), btn("cubpump", heroInfo.cubpump.name));
+      host.replaceChildren(btn("", "全部樓層"), el("hr"), ...fabLevels.map(id => { const b = btn(id, ""); b.append(el("i", { text: heroInfo[id].floor || "" }), heroInfo[id].name.replace(/（.層）$/, "")); return b; }), el("hr"), btn("cubroof", heroInfo.cubroof.name), btn("cub", heroInfo.cub.name), btn("cubpump", heroInfo.cubpump.name));
     }
     for (const b of host.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.level === (heroSel || "")));
   }
@@ -3913,7 +3993,7 @@ window.Fab3D = {
     const facts = [
       ["潔淨室相當於", num(Math.round(out.scale.area * k / FIELD)), "座足球場", "以 105 m × 68 m 的標準球場計。"],
       ["每片所需潔淨室面積", num(state.areaPerWafer, 2), "m²／片", "Fab 18 三期 16 萬 m²、年產超過 100 萬片，約 1.9 m²／片。"],
-      ["總樓地板是潔淨室的", num(1 / state.crShareOfFloor, 1), "倍", "其餘是機械層、SubFab、廠務與辦公空間。"],
+      ["總樓地板是潔淨室的", num(1 / state.crShareOfFloor, 1), "倍", "其餘是管線層、SubFab、廠務與辦公空間。"],
       ["潔淨室面積相當於基地的", num(out.scale.area * k / site * 100), "％", "基地取已公布開發面積的五期平均，每期約 18 公頃。"]
     ];
     $("#scaleFacts").replaceChildren(...facts.map(([dt, v, u, p]) =>
@@ -3997,7 +4077,7 @@ window.Fab3D = {
 
     root.append(svg("defs", null, marker("mk-air", "f-s1"), marker("mk-chw", "f-s3"), marker("mk-cw", "f-s2"), marker("mk-exh", "f-ink2")));
 
-    // FAB 棟：由上而下為機械層、天花板夾層、潔淨室、高架地板、Clean SubFab、Utility SubFab；右側是回風道
+    // FAB 棟：由上而下為管線層、天花板夾層、潔淨室、高架地板、Clean SubFab、Utility SubFab；右側是回風道
     root.append(
       R(130, 64, 560, 58, "zone"), R(130, 122, 492, 38, "zone"), R(130, 300, 560, 128, "zone"),
       R(130, 64, 560, 364, "wall"),
@@ -4043,7 +4123,7 @@ window.Fab3D = {
     root.append(
       T(130, 448, "FAB 棟", "b"),
       T(770, 448, `廠務棟：冰水主機共 ${compact(c.totalRT * k)} RT`, "b"),
-      T(138, 80, "機械層", "t2 sm"), T(138, 137, "天花板夾層", "t2 sm"), T(138, 188, "潔淨室", "t2 sm"),
+      T(138, 80, "管線層", "t2 sm"), T(138, 137, "天花板夾層", "t2 sm"), T(138, 188, "潔淨室", "t2 sm"),
       T(138, 316, "Clean SubFab", "t2 sm"), T(138, 376, "Utility SubFab", "t2 sm"), T(656, 180, "回風道", "t2 sm", "middle"),
       T(28, 84, "外氣", "t2 sm"),
       T(342, 88, `MAU ${num(m.total * k)} 台`, "b"),
@@ -4062,7 +4142,7 @@ window.Fab3D = {
 
     // 可互動的區域，畫在最上層
     const zones = [
-      [130, 64, 492, 58, () => ({ title: "機械層：外氣空調箱 MAU", rows: [
+      [130, 64, 492, 58, () => ({ title: "管線層：外氣空調箱 MAU", rows: [
         ["台數", `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援`],
         ["外氣量", `${compact(m.oaCMH * k)} CMH（每 m² 潔淨室 ${num(m.oaCMHperM2)} CMH）`],
         ["冷卻除濕負荷", `${mw(m.coolKW * k)} MW（${compact(m.coolRT * k)} RT）`],
@@ -4111,7 +4191,7 @@ window.Fab3D = {
     fig("fig-section").replaceChildren(root);
 
     setTable("fig-section", [{ t: "位置" }, { t: "機組" }, { t: "數量", n: true }, { t: "負荷或流量", n: true }], [
-      ["機械層", "外氣空調箱 MAU", `${num(m.total * k)} 台`, `${mw(m.coolKW * k)} MW`],
+      ["管線層", "外氣空調箱 MAU", `${num(m.total * k)} 台`, `${mw(m.coolKW * k)} MW`],
       ["天花板夾層", "FFU", `${num(out.ffu.count * k)} 台`, `${num(Math.round(out.ffu.recircFlow * k))} m³/s`],
       ["潔淨室", "製程機台", `${num(out.tools.count * k)} 台`, `${mw(out.heat.toolKW * k)} MW`],
       ["回風道", "乾盤管 DCC", out.dcc.units == null ? "—" : `${num(out.dcc.units * k)} 組`, `${mw(out.dcc.kW * k)} MW`],
