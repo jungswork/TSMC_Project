@@ -791,7 +791,7 @@
         <li>Hu &amp; Chuah（2003）：<a href="https://ideas.repec.org/a/eee/energy/v28y2003i8p895-907.html" target="_blank" rel="noopener">Power consumption of semiconductor fabs in Taiwan</a>：2.18 kW/m²、0.434 RT/m²、機台占用電 40.4％。</li>
         <li>Texas A&amp;M ESL 報告：<a href="https://oaktrust.library.tamu.edu/bitstream/1969.1/4617/4/ESL-HH-04-05-18.pdf" target="_blank" rel="noopener">製程排氣 10～15 L/s·m²</a>。</li>
         <li>機台數量級：<a href="https://www.construction-physics.com/p/how-to-build-a-20-billion-semiconductor" target="_blank" rel="noopener">Construction Physics</a>（月產 4～5 萬片需 1,000 台以上）；EUV 台數與用電：Tom's Hardware（<a href="https://www.tomshardware.com/tech-industry/rapidus-to-reportedly-install-10-euv-litho-tools-into-its-fab-in-japan" target="_blank" rel="noopener">台數估算</a>、<a href="https://www.tomshardware.com/tech-industry/each-euv-chipmaking-tool-consumes-as-much-power-as-a-small-city-euv-fabs-to-consume-54-000-gigawatts-by-2030-more-than-singapore" target="_blank" rel="noopener">單機約 1,170 kW</a>）。</li>
-        <li>MAU 單台風量與備援：節能案例（<a href="https://top.energypark.org.tw/topfirm/case/Detail/770" target="_blank" rel="noopener">節能標竿網</a>、<a href="https://emis.itri.org.tw/Case/Content?ID=71" target="_blank" rel="noopener">工業節能服務網</a>）。</li>
+        <li>MAU 單台風量：本組簡報第 9 頁初選 72,000 m³/h；常見範圍與備援做法參考節能案例（<a href="https://top.energypark.org.tw/topfirm/case/Detail/770" target="_blank" rel="noopener">節能標竿網</a>、<a href="https://emis.itri.org.tw/Case/Content?ID=71" target="_blank" rel="noopener">工業節能服務網</a>）。</li>
         <li>冰水主機單台容量、雙溫系統、冷卻水溫度、備援：<a href="https://www.cky.com.tw/en/insights/semiconductor-fab-hvac" target="_blank" rel="noopener">CKY 工程事務所的技術文章</a>。</li>
         <li>潔淨室佔樓地板比例：<a href="https://globaltaiwan.org/2026/08/taiwan-macro-city/" target="_blank" rel="noopener">Global Taiwan Institute</a>。</li>
         <li>課程講義：Cleanroom System、HVAC（2025-10-28）；本組簡報 Group 2 General HVAC and Cleanroom System。</li>
@@ -939,9 +939,9 @@ const DEFAULTS = {
   dccFaceVelocity: 2.5,     // 盤管迎風面風速 m/s
   dccUnitKW: 0,             // 單組容量；0 表示未指定，不算組數
   // --- 外氣空調箱 MAU ---
-  oaFraction: 0.22,         // 外氣比例（1−χ）；2026-12 由 8％ 改為 22％，與簡報一致
-  mauUnitCMH: 130000,
-  mauStandbyPer: 5,         // 每幾台運轉機配 1 台備援；0 表示不設備援
+  oaFraction: 0.22,         // 外氣比例（1−χ）；2026-12-16 使用者確認用 22％（簡報第 3、4、7 節：20％ 排氣 ＋ 2％ 正壓）
+  mauUnitCMH: 72000,        // 簡報第 9 頁：盤管迎風面積 4.0 × 2.5 ＝ 10 m²，面風速 2.0 m/s，10 × 2.0 × 3,600
+  mauStandbyPer: 0,         // 每幾台運轉機配 1 台備援；0 表示只算運轉台數（簡報第 9 頁未含備援）
   mauStaticPa: 1200, mauFanEff: 0.65,
   precoolOn: true, precoolT: 21,   // 預冷盤管（18℃ 冰水回水）出風溫度
   mauSupplyT: 16,           // 再熱後送風溫度
@@ -959,7 +959,7 @@ const DEFAULTS = {
   ctGpmPerHp: 100,          // 講義 HVAC p21：螺旋槳風機至少 100 gpm/hp
   hxApproach: 1.5,          // free cooling 板式熱交換器趨近溫度
   // --- 其他設備（只影響各層的台數，不影響空調負荷）---
-  exhaustShareOfOA: 0.75,   // 製程排氣佔外氣量的比例（沿用舊版簡報：8％ 外氣中有 6％ 補償排氣）
+  exhaustShareOfOA: 0.75,   // 製程排氣佔外氣量的比例（沿用 8％ 外氣時的 6％ ÷ 8％；簡報 22％ ＝ 20％ ＋ 2％ 換算為 91％，尚未套用）
   scrubberUnitCMH: 60000,   // 排氣洗滌塔單台風量
   dryPumpsPerTool: 5,       // 蝕刻、薄膜、擴散、植入機台每台配幾台真空泵
   abatementPerTool: 1,      // 蝕刻、薄膜、擴散機台每台配幾台尾氣處理設備
@@ -1248,7 +1248,7 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
 
     { g: "room", key: "roomT", label: "室內溫度", unit: "℃", min: 20, max: 25, step: 0.5, src: "group" },
     { g: "room", key: "roomRH", label: "室內相對濕度", unit: "％", min: 35, max: 55, step: 1, src: "group",
-      note: "簡報第 9 頁是 23℃／45％，第 15 頁寫 22℃／43％，兩處需要統一。" },
+      note: "簡報第 4 節定案為 22℃／45％；本頁預設仍以 23℃ 計算，尚未統一。" },
 
     { g: "heat", key: "toolPowerDensity", label: "機台用電密度", unit: "W/m²", min: 500, max: 2500, step: 50, src: "public",
       note: "環評單期 21.1 萬 kW × 文獻的機台占比 40.4％ ÷ 5.6 萬 m²。環評值是推估上限，所以這是保守側。只在「功率密度」算法下使用。" },
@@ -1271,11 +1271,11 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
       note: "沒有公開的標準值；填 0 表示不計組數，只算總容量與迎風面積。" },
 
     { g: "mau", key: "oaFraction", label: "外氣比例（1−χ）", unit: "％", min: 2, max: 40, step: 0.5, pct: true, src: "group",
-      note: "本組設定 22％，與簡報一致；指外氣佔循環風量的比例。" },
-    { g: "mau", key: "mauUnitCMH", label: "MAU 單台風量", unit: "CMH", min: 50000, max: 200000, step: 5000, src: "lit",
-      note: "節能案例常見 10～14 萬 CMH。" },
-    { g: "mau", key: "mauStandbyPer", label: "每幾台運轉機配 1 台備援", unit: "台", min: 0, max: 10, step: 1, src: "lit",
-      note: "節能案例為每區 6 台含 1 台備用；填 0 表示不設備援。" },
+      note: "本組設定 22％（簡報第 3、4、7 節：20％ 排氣 ＋ 2％ 正壓）；指外氣佔循環風量的比例。" },
+    { g: "mau", key: "mauUnitCMH", label: "MAU 單台風量", unit: "CMH", min: 50000, max: 200000, step: 1000, src: "group",
+      note: "簡報第 9 頁初選：盤管迎風面積 4.0 × 2.5 ＝ 10 m²、面風速 2.0 m/s，仍須核對風機靜壓、盤管冷量與除濕能力。節能案例常見 10～14 萬 CMH。" },
+    { g: "mau", key: "mauStandbyPer", label: "每幾台運轉機配 1 台備援", unit: "台", min: 0, max: 10, step: 1, src: "group",
+      note: "填 0 表示只算運轉台數，未含備援（簡報第 9 頁）。節能案例為每區 6 台含 1 台備用，可填 5 試算。" },
     { g: "mau", key: "precoolOn", label: "設預冷盤管（用 18℃ 冰水回水）", type: "check", src: "lecture",
       note: "講義 HVAC p31。預冷段的負荷改由中溫冰機承擔。" },
     { g: "mau", key: "precoolT", label: "預冷後溫度", unit: "℃", min: 15, max: 28, step: 0.5, src: "assume" },
@@ -1311,7 +1311,7 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
       note: "講義 HVAC p21：螺旋槳風機至少 100 gpm/hp。" },
 
     { g: "aux", key: "exhaustShareOfOA", label: "製程排氣佔外氣量", unit: "％", min: 30, max: 95, step: 5, pct: true, src: "group",
-      note: "沿用舊版簡報 8％ 外氣中 6％ 補償排氣的比例；外氣比例改成 22％ 後，這一項還沒有重新確認。" },
+      note: "沿用 8％ 外氣時的比例（6％ ÷ 8％）。簡報的 22％ 外氣 ＝ 20％ 排氣 ＋ 2％ 正壓，換算為 91％，尚未套用。" },
     { g: "aux", key: "scrubberUnitCMH", label: "排氣洗滌塔單台風量", unit: "CMH", min: 20000, max: 150000, step: 5000, src: "assume" },
     { g: "aux", key: "dryPumpsPerTool", label: "每台機台配幾台真空泵", unit: "台", min: 0, max: 12, step: 0.5, src: "assume",
       note: "只算蝕刻、薄膜、擴散、植入機台。" },
@@ -1503,19 +1503,22 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
     $("#resetAll").disabled = total === 0;
   }
 
+  // MAU 台數的組成；沒有設備援時要寫明「未含備援」，避免和冰水主機、水塔的含備援台數混淆
+  const mauSplit = (m, k) => m.standby ? `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援` : `${num(m.run * k)} 台運轉，未含備援`;
+
   /* ---------- 1 設計目標 ---------- */
   function renderTarget(out) {
     $("#heroValue").textContent = compact(state.wspm * state.phases);
     $("#heroSub").textContent = `2 奈米（N2）・12 吋晶圓・單期 ${compact(state.wspm)} 片 × ${state.phases} 期`;
 
     const d = SITE.cooling[state.designPct];
-    const mauSb = state.mauStandbyPer > 0 ? `每 ${state.mauStandbyPer} 台配 1 台` : "不設備援";
+    const mauSb = state.mauStandbyPer > 0 ? `每 ${state.mauStandbyPer} 台配 1 台` : "未含備援";
     const rows = [
       ["製程與晶圓", "2 奈米（N2）、12 吋晶圓", "target", "專題指定"],
       ["月產能", `全園區 ${compact(state.wspm * state.phases)} 片；單期 ${compact(state.wspm)} 片 × ${state.phases} 期`, "target",
         "各期均分是本組假設，台積電未公布各期產能"],
       ["潔淨度", "製程走道 ISO Class 5；機台微環境 ISO Class 1", "group", "簡報第 7 頁，ISO 14644-1"],
-      ["溫濕度", `${num(state.roomT, 1)}℃、${num(state.roomRH)}％ RH（露點 ${num(out.air.room.dew, 1)}℃）；黃光區 ±0.5℃、±1％`, "group", "簡報第 7 頁"],
+      ["溫濕度", `${num(state.roomT, 1)}℃、${num(state.roomRH)}％ RH（露點 ${num(out.air.room.dew, 1)}℃）；黃光區 ±0.5℃、±1％`, "group", "簡報第 7 頁定案為 22℃／45％"],
       ["外氣設計點", `夏季 ${state.designPct}％：焓 ${num(d.h, 1)} kJ/kg、濕球 ${num(d.wb, 1)}℃；冬季 99.6％ 乾球 ${num(SITE.heatingDb["99.6"], 1)}℃`, "repo",
         "02 氣候分析，氣象署高雄站 2022–2025"],
       ["備援", `冰水主機每系統 N+${state.chillerStandby}；冷卻水塔 N+${state.ctStandby}；MAU ${mauSb}`, "lit", "工程實務文章與節能案例"],
@@ -1543,8 +1546,8 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
         sub: `${num(out.tools.per10k)} 台／萬片，其中 EUV ${num(euv * k)} 台` },
       { label: "FFU", value: compact(out.ffu.count * k), unit: "台", src: "group",
         sub: `循環風量 ${compact(out.ffu.recircFlow * k)} m³/s，過盤管溫升 ${num(out.dcc.recircDeltaT, 1)}℃` },
-      { label: "外氣空調箱 MAU", value: num(out.mau.total * k), unit: "台", src: "lit",
-        sub: `${num(out.mau.run * k)} 運轉＋${num(out.mau.standby * k)} 備援；外氣 ${compact(out.mau.oaCMH * k)} CMH` },
+      { label: "外氣空調箱 MAU", value: num(out.mau.total * k), unit: "台", src: "group",
+        sub: `${mauSplit(out.mau, k)}；外氣 ${compact(out.mau.oaCMH * k)} CMH` },
       { label: "冰水主機", value: num(out.chiller.total * k), unit: "台", src: "lit",
         sub: `低溫 ${out.chiller.lowRun * k}＋${sb * k}、中溫 ${out.chiller.medRun * k}＋${sb * k}；共 ${compact(out.chiller.totalRT * k)} RT` },
       { label: "冷卻水塔", value: num(out.tower.total * k), unit: "格", src: "assume",
@@ -1908,7 +1911,7 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
       const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(m.standby / u)), rows: 3, x0: 34, wAvail: FAB.W - 70, pitchMax: 66,
                                 bw: 50, bd: 24, bh: 28, z, cls: "k-air", deco: deco.mau });
       drawBoxes(g, FAB.bx, boxes);
-      bayLabel(g, FAB.bx, z, 34, 34 + boxes.width, `外氣空調箱 MAU：${num(m.run * k)} 台運轉＋${num(m.standby * k)} 台備援`, `MAU ${num(m.total * k)} 台`);
+      bayLabel(g, FAB.bx, z, 34, 34 + boxes.width, `外氣空調箱 MAU：${mauSplit(m, k)}`, `MAU ${num(m.total * k)} 台`);
     });
 
     // --- 屋頂：排氣洗滌塔與煙囪 ---
@@ -2040,7 +2043,7 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
       roof: { name: "屋頂", desc: "製程排氣在這裡經洗滌塔處理，再由煙囪排放。", items: [
         ["排氣洗滌塔", q(ax.scrubbers, "台"), `排氣量 ${compact(ax.exhaustCMH * k)} CMH；單台 ${compact(state.scrubberUnitCMH)} CMH（假設）`, "scrub"]] },
       mech: { name: "管線層", desc: "各系統的主管線在這一層橫向分配；外氣空調箱沿兩側外牆排列，處理後的外氣往下送進天花板夾層。", items: [
-        ["外氣空調箱 MAU", q(m.total, "台"), `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援；外氣 ${compact(m.oaCMH * k)} CMH`, "mau"],
+        ["外氣空調箱 MAU", q(m.total, "台"), `${mauSplit(m, k)}；外氣 ${compact(m.oaCMH * k)} CMH`, "mau"],
         ["冷卻除濕負荷", `${compact(m.coolRT * k)} RT`, `楠梓設計焓 ${num(out.air.oa.h, 1)} kJ/kg`]] },
       plenum: { name: "天花板夾層", desc: "外氣和循環風在這裡混合，由 FFU 向下送進潔淨室；回風經乾盤管降溫後回到這一層。", items: [
         ["FFU", q(out.ffu.count, "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`, "ffu"],
@@ -2132,7 +2135,7 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
       ["潔淨室面積", compact(out.scale.area * k), "m²", `約 ${num(Math.round(out.scale.area * k / 7140))} 座足球場`],
       ["製程機台", num(out.tools.count * k), "台", `其中 EUV ${num(tr.euv.count * k)} 台`],
       ["FFU", num(out.ffu.count * k), "台", `循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`],
-      ["外氣空調箱 MAU", num(m.total * k), "台", `外氣 ${compact(m.oaCMH * k)} CMH`],
+      ["外氣空調箱 MAU", num(m.total * k), "台", `外氣 ${compact(m.oaCMH * k)} CMH${m.standby ? "" : "，未含備援"}`],
       ["冰水主機", num(c.total * k), "台", `共 ${compact(c.totalRT * k)} RT`],
       ["冷卻水塔", num(t.total * k), "格", `排熱 ${mw(t.rejectKW * k)} MW`]
     ];
@@ -2376,7 +2379,7 @@ window.FabModel = { SITE, ANCHORS, DEFAULTS, PSY, computeModel, wbHoursBelow, EL
     // 可互動的區域，畫在最上層
     const zones = [
       [130, 64, 492, 58, () => ({ title: "管線層：外氣空調箱 MAU", rows: [
-        ["台數", `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援`],
+        ["台數", mauSplit(m, k)],
         ["外氣量", `${compact(m.oaCMH * k)} CMH（每 m² 潔淨室 ${num(m.oaCMHperM2)} CMH）`],
         ["冷卻除濕負荷", `${mw(m.coolKW * k)} MW（${compact(m.coolRT * k)} RT）`],
         ["其中預冷段", `${mw(m.precoolKW * k)} MW`],

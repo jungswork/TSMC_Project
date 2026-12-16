@@ -34,7 +34,8 @@ async function run() {
   check("baseline: 8 tiles", base.length === 8, base.map(t => `${t.label}=${t.value}${t.unit}`).join(" | "));
   check("baseline: chillers 40", tile("冰水主機").value === "40");
   check("baseline: towers 32", tile("冷卻水塔").value === "32");
-  check("baseline: MAU 81", tile("外氣空調箱 MAU").value === "81");
+  check("baseline: MAU 121, running units only", tile("外氣空調箱 MAU").value === "121" && tile("外氣空調箱 MAU").sub.includes("121 台運轉，未含備援"), tile("外氣空調箱 MAU").sub);
+  check("supply 39,513,600 and 72,000 per unit as on slide 9, OA 22% = 8,692,992, 120.74 -> 121", (() => { const l = win.FabUI.last; return Math.round(l.ffu.recircFlow * 3600) === 39513600 && Math.round(l.ffu.filterArea) === 27440 && Math.round(l.mau.oaCMH) === 8692992 && win.FabUI.state.mauUnitCMH === 72000 && l.mau.run === 121 && l.mau.standby === 0; })());
   check("baseline: tools 564", tile("製程機台").value === "564");
   check("baseline: hero 10 萬", $("#heroValue").textContent === "10 萬", $("#heroValue").textContent);
   check("baseline: count label", $("#changedCount").textContent === "皆為預設值", $("#changedCount").textContent);
@@ -47,14 +48,14 @@ async function run() {
   const heroStats = () => [...doc.querySelectorAll("#heroStats .hs-stat")].map(s => s.querySelector(".l").textContent + "=" + s.querySelector(".v").firstChild.textContent + s.querySelector(".v small").textContent);
   check("hero: single phase headline is one fab, 2 萬", $("#hsCap").textContent === "2 萬" && $("#hsSub").textContent.includes("全園區 5 期合計 10 萬 片"), $("#hsCap").textContent + " / " + $("#hsSub").textContent);
   check("hero: 8 levels drawn", doc.querySelectorAll("#heroScene .lvl").length === 8, doc.querySelectorAll("#heroScene .lvl").length);
-  check("hero: 6 stats", heroStats().join(" | ") === "潔淨室面積=5.6 萬m² | 製程機台=564台 | FFU=19,056台 | 外氣空調箱 MAU=81台 | 冰水主機=40台 | 冷卻水塔=32格", heroStats().join(" | "));
+  check("hero: 6 stats", heroStats().join(" | ") === "潔淨室面積=5.6 萬m² | 製程機台=564台 | FFU=19,056台 | 外氣空調箱 MAU=121台 | 冰水主機=40台 | 冷卻水塔=32格", heroStats().join(" | "));
   const sceneText = () => $("#heroScene svg").textContent;
-  check("hero: callouts carry counts", ["排氣洗滌塔 109", "外氣空調箱 MAU 81", "FFU 19,056", "製程機台 564", "真空泵 1,675", "尾氣處理 328", "製程冷卻水熱交換器 18", "冷卻水塔 32", "冰水主機 40"].every(s => sceneText().replace(/\s+/g, " ").includes(s)),
+  check("hero: callouts carry counts", ["排氣洗滌塔 109", "外氣空調箱 MAU 121", "FFU 19,056", "製程機台 564", "真空泵 1,675", "尾氣處理 328", "製程冷卻水熱交換器 18", "冷卻水塔 32", "冰水主機 40"].every(s => sceneText().replace(/\s+/g, " ").includes(s)),
     sceneText().replace(/\s+/g, " ").slice(0, 400));
   const boxCount = cls => doc.querySelectorAll(`#heroScene .bx.${cls}`).length;
-  check("hero: MAU boxes 17, one per 5 units (3 standby)", boxCount("k-air") - 3 === 17 && doc.querySelectorAll("#heroScene .lvl:nth-of-type(5) .bx.sb, #heroScene .bx.k-air.sb").length === 3,
+  check("hero: MAU boxes 25, one per 5 units (no standby)", boxCount("k-air") - 3 === 25 && doc.querySelectorAll("#heroScene .bx.k-air.sb").length === 0,
     boxCount("k-air") + "/" + doc.querySelectorAll("#heroScene .bx.k-air.sb").length);
-  check("hero: tower boxes 32 (1 standby)", boxCount("k-cw") - 8 === 32 && doc.querySelectorAll("#heroScene .bx.k-cw.sb").length === 1,
+  check("hero: tower boxes 32 (1 standby), besides 8 pump boxes", boxCount("k-cw") - 8 === 32 && doc.querySelectorAll("#heroScene .bx.k-cw.sb").length === 1,
     boxCount("k-cw") + "/" + doc.querySelectorAll("#heroScene .bx.k-cw.sb").length);
   check("hero: EUV drawn one-to-one (8)", boxCount("k-euv") === 8, boxCount("k-euv"));
   check("hero: aux counts", (() => { const a = win.FabUI.last.aux; return a.scrubbers === 109 && a.dryPumps === 1675 && a.abatement === 328 && a.pcwHxRun === 17 && a.chwPumps === 40 && a.cwPumps === 40; })(), JSON.stringify(win.FabUI.last.aux));
@@ -154,11 +155,11 @@ async function run() {
   const L = () => win.FabUI.last;
   check("fig: scale squares 5", doc.querySelectorAll("#fig-scale svg rect").length === 5, doc.querySelectorAll("#fig-scale svg rect").length);
   check("fig: tool bars 20", doc.querySelectorAll("#fig-tools svg path").length === 20, doc.querySelectorAll("#fig-tools svg path").length);
-  check("fig: section has MAU + tower labels", /MAU 81 台/.test($("#fig-section svg").textContent) && /冷卻水塔 32 格/.test($("#fig-section svg").textContent));
+  check("fig: section has MAU + tower labels", /MAU 121 台/.test($("#fig-section svg").textContent) && /冷卻水塔 32 格/.test($("#fig-section svg").textContent));
   check("fig: section zones 8", doc.querySelectorAll("#fig-section svg .hitbox").length === 8);
   check("fig: unit cards 5", doc.querySelectorAll("#fig-units .ua").length === 5);
   const uaSquares = [...doc.querySelectorAll("#fig-units .ua")].map(u => u.querySelectorAll(".ua-grid i").length + "/" + u.querySelectorAll(".ua-grid i.sb").length);
-  check("fig: unit squares run/standby", uaSquares.join(" ") === "191/0 81/14 14/1 26/1 32/1", uaSquares.join(" "));
+  check("fig: unit squares run/standby", uaSquares.join(" ") === "191/0 121/0 14/1 26/1 32/1", uaSquares.join(" "));
   check("fig: sankey 18 links, 17 nodes", doc.querySelectorAll("#fig-sankey .sk-link").length === 18 && doc.querySelectorAll("#fig-sankey .sk-node").length === 17,
     doc.querySelectorAll("#fig-sankey .sk-link").length + "/" + doc.querySelectorAll("#fig-sankey .sk-node").length);
   check("fig: wb 25 bars", doc.querySelectorAll("#fig-wb svg path").length === 25, doc.querySelectorAll("#fig-wb svg path").length);
@@ -198,7 +199,7 @@ async function run() {
 
   // figures follow scope and parameters
   await pick("scope", "campus");
-  check("campus: section diagram MAU 405", /MAU 405 台/.test($("#fig-section svg").textContent));
+  check("campus: section diagram MAU 605", /MAU 605 台/.test($("#fig-section svg").textContent));
   check("campus: tower card 160", doc.querySelectorAll("#fig-units .ua")[4].querySelector(".ua-value").firstChild.textContent === "160");
   check("campus: scope captions", [...doc.querySelectorAll("[data-scope]")].every(s => s.textContent.includes("全園區 5 期")));
   check("campus: intensive check unchanged", doc.querySelector("#fig-checks .meter-fig b").textContent === "1.3 RT/m²", doc.querySelector("#fig-checks .meter-fig b").textContent);
