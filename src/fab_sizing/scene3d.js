@@ -1401,34 +1401,38 @@ function addLabel(text, pos, kind) {
 const _v = new T.Vector3();
 function updateLabels() {
   const w = host.clientWidth, h = host.clientHeight, stage = S.mode === "explode", showLevels = (stage && S.explode > .5 && !S.selected) || S.cut > .5;
+  const upper = l => l.level.id === "cubroof" || l.level.id === "cubpump";        // 廠務棟三層並排，頭尾兩層的標籤放上方，才不會互相推擠
+  const tall = l => l.el.offsetHeight || 24;                                     // 字級跟著視窗縮放，避讓距離用實際高度算
+  labelLayer.classList.toggle("cut", S.cut > .5 && !stage);
   for (const l of labels) {
     let show = true;
     if (l.kind === "level") {
       show = showLevels && !(l.level.cub && S.cut > .5);                       // 剖面時廠務棟被切掉，標籤一起收起來
-      if (show) { if (stage) { if (l.level.kind === "cubroof") _v.set(0, 12, -l.level.wid / 2); else _v.set(0, 0, l.level.wid / 2 + 4); } else _v.copy(l.local); if (S.cut > .5) _v.z = lerp(l.local.z, SITE.fabDims.wid / 2 - SITE.fabDims.wid * S.cutPos + 1, S.cut); l.level.group.localToWorld(_v); }
+      if (show) { if (stage) { if (upper(l)) _v.set(0, 12, -l.level.wid / 2); else _v.set(0, 0, l.level.wid / 2 + 4); } else _v.copy(l.local); if (S.cut > .5) _v.z = lerp(l.local.z, SITE.fabDims.wid / 2 - SITE.fabDims.wid * S.cutPos + 1, S.cut); l.level.group.localToWorld(_v); }
     } else if (l.kind === "eq") { show = l.on; if (show) { _v.copy(l.local); l.level.group.localToWorld(_v); } }
     else { _v.copy(l.pos); show = !stage && S.cut < .5; if (l.kind === "mark") show = show && Math.hypot(_v.x - camera.position.x, _v.z - camera.position.z) < (S.radius < 700 ? 1500 : 4200); if (l.kind === "fab") show = show && S.radius > 560; }
     if (show) { _v.project(camera); show = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1; }
-    if (show) { l.el.style.display = ""; l.sx = (_v.x + 1) / 2 * w; l.sy = (1 - _v.y) / 2 * h - (stage && l.kind === "level" && l.level.kind === "cubroof" ? 54 : 0); } else l.el.style.display = "none";
+    if (show) { l.el.style.display = ""; l.sx = (_v.x + 1) / 2 * w; l.sy = (1 - _v.y) / 2 * h - (stage && l.kind === "level" && upper(l) ? tall(l) + 8 : 0); } else l.el.style.display = "none";
     l.shown = show;
   }
+  const side = host.parentElement.querySelector(".hs-side"), lim = side && side.offsetLeft > w * .5 ? side.offsetLeft - 10 : 1e9;      // 地標快被右邊的數字卡蓋住時往左移
+  for (const l of labels) if (l.kind === "mark" && l.shown) { const over = l.sx + (l.bw || (l.bw = l.el.offsetWidth || 100)) / 2 - lim; if (over > 0 && over < 170) l.sx -= over; }
   if (!stage && S.cut < .5) {  // 地標與廠房、風向標籤太近時往上錯開，廠房標籤的位置優先
     const done = labels.filter(l => l.shown && l.kind === "fab"); for (const l of done) l.bw = l.el.offsetWidth || 60;
-    for (const l of labels.filter(q => q.kind === "mark" && q.shown).sort((a, b) => b.sy - a.sy)) { const bw = l.bw || (l.bw = l.el.offsetWidth || 100); for (let k = 0; k < 8; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 4 && Math.abs(d.sy - l.sy) < 28); if (!c) break; l.sy = c.sy - 29; } done.push(l); }
+    for (const l of labels.filter(q => q.kind === "mark" && q.shown).sort((a, b) => b.sy - a.sy)) { const bw = l.bw || (l.bw = l.el.offsetWidth || 100); for (let k = 0; k < 8; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 4 && Math.abs(d.sy - l.sy) < (tall(d) + tall(l)) / 2 + 4); if (!c) break; l.sy = c.sy - (tall(c) + tall(l)) / 2 - 5; } done.push(l); }
   }
   if (stage) {                 // 展開：樓層多的時候標籤往下錯開
-    const done = []; for (const l of labels.filter(q => q.kind === "level" && q.shown).sort((a, b) => a.sy - b.sy)) { const bw = l.bw || (l.bw = l.el.offsetWidth || 150); for (let k = 0; k < 9; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 6 && Math.abs(d.sy - l.sy) < 46); if (!c) break; l.sy = c.sy + 47; } done.push(l); }
+    const done = []; for (const l of labels.filter(q => q.kind === "level" && q.shown).sort((a, b) => a.sy - b.sy)) { const bw = l.bw || (l.bw = l.el.offsetWidth || 150); for (let k = 0; k < 9; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 6 && Math.abs(d.sy - l.sy) < tall(d) + 3); if (!c) break; l.sy = c.sy + tall(c) + 4; } done.push(l); }
   }
-  labelLayer.classList.toggle("cut", S.cut > .5 && !stage);
   if (S.cut > .5 && !stage) {  // 剖面：每個標籤的高度就是那一層的中央，右端以引線接到樓層；只有實際間距放不下一行字時才微調
     const ls = labels.filter(q => q.kind === "level" && q.shown), z = SITE.fabDims.wid / 2 - SITE.fabDims.wid * S.cutPos, at = (l, y) => { _v.set(-l.level.len / 2, y, z); l.level.group.localToWorld(_v); _v.project(camera); return [(_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h]; };
     for (const l of ls) { const lh = l.level.kind === "roof" ? 9 : l.level.h, [ex, my] = at(l, lh / 2); l.edge = ex; l.sy = l.trueY = my; l.botY = at(l, 0)[1]; l.topY = at(l, lh)[1]; }
     const col = Math.min(...ls.map(l => l.edge)) - 16; let last = 1e9;
-    for (const l of ls.sort((a, b) => b.sy - a.sy)) { const bw = l.el.offsetWidth || 180; l.sx = Math.max(col, bw + 6); l.sy = Math.min(l.sy, last - 23); last = l.sy; l.el.style.setProperty("--lead", Math.max(6, l.edge - l.sx).toFixed(0) + "px"); }
+    for (const l of ls.sort((a, b) => b.sy - a.sy)) { const bw = l.el.offsetWidth || 180; l.sx = Math.max(col, bw + 6); l.sy = Math.min(l.sy, last - tall(l) - 1); last = l.sy; l.el.style.setProperty("--lead", Math.max(6, l.edge - l.sx).toFixed(0) + "px"); }
   } else for (const l of labels) l.trueY = null;
   // 設備標籤彼此太近時往上錯開
   const eqs = labels.filter(l => l.kind === "eq" && l.shown).sort((a, b) => b.sy - a.sy), done = [];
-  for (const l of eqs) { const bw = l.bw || (l.bw = l.el.offsetWidth || 110); for (let k = 0; k < 12; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 4 && Math.abs(d.sy - l.sy) < 27); if (!c) break; l.sy = c.sy - 27.5; } done.push(l); }
+  for (const l of eqs) { const bw = l.bw || (l.bw = l.el.offsetWidth || 110); for (let k = 0; k < 12; k++) { const c = done.find(d => Math.abs(d.sx - l.sx) < (d.bw + bw) / 2 + 4 && Math.abs(d.sy - l.sy) < tall(d) + 2); if (!c) break; l.sy = c.sy - tall(c) - 2.5; } done.push(l); }
   for (const l of labels) if (l.shown) l.el.style.transform = `translate(${l.sx.toFixed(1)}px, ${l.sy.toFixed(1)}px)`;
   if (compassEl && !compassEl.hidden) compassEl.style.setProperty("--a", (S.az / DEG).toFixed(1) + "deg");
 }
@@ -1482,7 +1486,7 @@ function views() {
     // 單廠外觀：從西北側看，大門與廣場在前景，廠務棟和冷卻水塔從後方露出來；右邊留給數字卡
     fab: { ...fitView([...levels.filter(l => l.id === "usub" || l.cub).flatMap(l => levelCorners(l, 0, l.cub ? 14 : d.totalH)), local(-d.len / 2 + 100, 0, -d.wid / 2 - 70), local(-d.len / 2, 0, -d.wid / 2 - 70)], az + 219 * DEG, 66 * DEG, [.1, .29, .06, .02]), explode: 0, cut: 0 },
     cut: { target: local(-d.len / 2 + 41 * d.totalH / 31.9, d.totalH * .66, 0), radius: 122 * d.totalH / 31.9, az: az - 9 * DEG, pol: 79 * DEG, explode: 0, cut: 1 },
-    explode: { ...(stairs.length ? fitView(stairs, exAz, exPol, [.04, .03, .15, .1]) : siteV), explode: 1, cut: 0 }
+    explode: { ...(stairs.length ? fitView(stairs, exAz, exPol, [.04, .03, .17, .15]) : siteV), explode: 1, cut: 0 }
   };
 }
 // 戶外與展示台之間用短暫的遮幕過場，換場景時才不會跳動
@@ -1507,7 +1511,7 @@ function setView(name, ms) {
 }
 function focusLevel(id) {
   const l = levels.find(q => q.id === id); if (!l) return;
-  flyTo(fitView(levelCorners(l, 1, 8), SITE.p1.ang + 17 * DEG, 46 * DEG, [.07, .31, .12, .11]), 1000);
+  flyTo(fitView(levelCorners(l, 1, 8), SITE.p1.ang + 17 * DEG, 46 * DEG, [.07, .31, .13, .16]), 1000);
 }
 
 // 往上或往下一層；還沒選樓層時從最上或最下開始
@@ -1703,7 +1707,7 @@ function resize() {
   if (!renderer) return;
   const w = host.clientWidth || 800, h = host.clientHeight || 500, pr = Math.min(window.devicePixelRatio || 1, S.quality > 2 ? 1.5 : 1);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); if (post) post.size(Math.max(2, Math.round(w * pr)), Math.max(2, Math.round(h * pr)));
-  const was = camera.aspect; camera.aspect = w / h; camera.updateProjectionMatrix(); S.dirty = true;
+  const was = camera.aspect; camera.aspect = w / h; camera.updateProjectionMatrix(); S.dirty = true; for (const l of labels) l.bw = 0;      // 字級會跟著視窗變，標籤寬度要重量
   if (Math.abs(was - camera.aspect) > .02 && SITE && SITE.fabDims && !S.touched && !S.tween) { const v = S.mode === "explode" && S.selected ? null : views()[S.mode]; if (v) { S.target.copy(v.target); S.radius = v.radius; } }
 }
 
