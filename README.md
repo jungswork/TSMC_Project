@@ -24,7 +24,7 @@
 | `report/fab_sizing_Nanzih_slides.html` | 只有 3D 主畫面，佔滿整個視窗 | 簡報投影 |
 | `report/fab_sizing_Nanzih.html` | 3D 主畫面，加上下方九段試算說明與假設面板 | 備詢、組內討論、調整假設 |
 
-**怎麼開**：把檔案下載到電腦（或 clone 整個 repo），用 Edge 或 Chrome 開啟。在 GitHub 網頁上直接點開只會看到原始碼，因為檔案超過 1 MB，GitHub 不會預覽。
+**怎麼開**：把檔案下載到電腦（或 clone 整個 repo），用 Edge 或 Chrome 開啟。在 GitHub 網頁上直接點開只會看到原始碼，GitHub 不會把 HTML 當成網頁顯示。
 
 ### 操作
 
