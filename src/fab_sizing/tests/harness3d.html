@@ -32,7 +32,7 @@ async function run() {
   check("view buttons + hint visible", !$("#hsModes").hidden && !$("#hsHint").hidden && $("#hsHint").textContent.includes("OpenStreetMap"));
   let d = F.debug();
   check("9 levels built", d.levels.join(",") === "usub,csub,clean,plenum,mech,roof,cubpump,cub,cubroof", d.levels.join(","));
-  check("every FFU drawn as its own unit (19,056)", d.ffuDrawn === 19056, d.ffuDrawn);
+  check("every FFU drawn as its own unit (9,723)", d.ffuDrawn === 9723, d.ffuDrawn);
   check("building sized from model area (about 250 m x 224 m)", Math.abs(d.dims.len * d.dims.wid - 56000) < 1 && Math.abs(d.dims.wid - 224.4) < 1, JSON.stringify(d.dims));
   check("utility building as tall as the fab range: 28 m, two floors", d.dims.cubH === 28, JSON.stringify(d.dims));
   { const e = d.heights; check("storey heights follow the given levels, no basement", e.usub === 6.95 && e.csub === 6.45 && Math.abs(e.clean + e.plenum - 10) < 1e-6 && e.mech === 8.5 && Math.abs(d.dims.totalH - 31.9) < 1e-6 && !("b1" in e), JSON.stringify(e)); }
@@ -78,7 +78,7 @@ async function run() {
   check("explode view: no base map, all 9 levels shown", d.envVisible === false && d.visibleLevels.length === 9 && plain().length === 1 && [...doc.querySelectorAll(".f3-fab, .f3-wind, .f3-mark")].every(e => e.style.display === "none"), JSON.stringify(d.visibleLevels));
   check("explode view: button pressed, stats hidden, slider shown", btn("explode").getAttribute("aria-pressed") === "true" && !statsOn() && !toggleOn() && !$("#hsSliderWrap").hidden && $("#hsSliderLabel").textContent === "展開程度");
   const levelLabels = () => [...doc.querySelectorAll(".f3-level")].filter(e => e.style.display !== "none").map(e => e.textContent);
-  check("explode view: level labels with counts", levelLabels().some(t => t.includes("製程機台 564 台")) && levelLabels().some(t => t.includes("FFU 19,056 台")) && levelLabels().length >= 8 && levelLabels().some(t => t.includes("管線層")) && !levelLabels().some(t => t.includes("EL")), levelLabels().join(" | "));
+  check("explode view: level labels with counts", levelLabels().some(t => t.includes("製程機台（示意）")) && !levelLabels().some(t => /真空泵 [\d,]+ 台|製程機台 [\d,]+ 台/.test(t)) && levelLabels().some(t => t.includes("FFU 9,723 台")) && levelLabels().length >= 8 && levelLabels().some(t => t.includes("管線層")) && !levelLabels().some(t => t.includes("EL")), levelLabels().join(" | "));
 
   check("no wind on the exploded stage", F.debug().airOn === false && $("#hsWind").hidden);
   // level buttons
@@ -98,7 +98,7 @@ async function run() {
   await wait();
   d = F.debug();
   check("click on a level selects it", d.selected === "clean", d.selected);
-  check("card lists that level's equipment", $("#heroSide").classList.contains("sel") && $("#heroCard h3").textContent === "潔淨室" && doc.querySelectorAll("#heroCard li").length === 11, $("#heroCard").textContent.slice(0, 60));
+  check("card lists that level's equipment", $("#heroSide").classList.contains("sel") && $("#heroCard h3").textContent === "潔淨室" && doc.querySelectorAll("#heroCard li").length === 12 && !/\d 台/.test($("#heroCard").textContent), $("#heroCard").textContent.slice(0, 60));
   check("camera flies in to the level", d.radius < r0 * .5, r0 + " -> " + d.radius);
   check("focused level shown alone", d.visibleLevels.join() === "clean", d.visibleLevels.join());
 
@@ -112,7 +112,7 @@ async function run() {
   check("click it again: selection off, level stays", d.eq === null && d.selected === "clean" && d.zones === 0, d.eq + " " + d.selected);
   for (const key of ["euv", "etch", "met"]) { $(`#heroCard [data-eq="${key}"]`).click(); await wait(); d = F.debug(); check("list item " + key + " frames its area", d.eq === key && d.zones >= 1 && pressed() === key, d.eq + " zones " + d.zones); }
   const chips = [...doc.querySelectorAll(".f3-eq")].filter(e => e.style.display !== "none");
-  check("labels of all 10 categories + coils shown on the focused level", chips.length === 11, chips.map(e => e.textContent).join(" | "));
+  check("labels of all 11 categories + coils shown on the focused level, without counts", chips.length === 12 && chips.some(e => e.textContent === "磊晶") && !chips.some(e => /\d/.test(e.textContent)), chips.map(e => e.textContent).join(" | "));
   chips.find(e => e.textContent.includes("薄膜")).click(); await wait();
   check("click a label: frames that category", F.debug().eq === "film" && $(".f3-eq.on").textContent.includes("薄膜"), F.debug().eq);
   canvas.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); await wait();
@@ -151,7 +151,7 @@ async function run() {
   // scope + parameters reach the 3D model
   doc.querySelector('[data-scope-btn="campus"]').click(); await wait();
   btn("explode").click(); await wait();
-  check("campus scope: labels x5, model still one building", levelLabels().some(t => t.includes("製程機台 2,820 台")) && F.debug().ffuDrawn === 19056, levelLabels().join(" | "));
+  check("campus scope: labels x5, model still one building", levelLabels().some(t => t.includes("FFU 48,615 台")) && levelLabels().some(t => t.includes("MAU 220 台")) && F.debug().ffuDrawn === 9723, levelLabels().join(" | "));
   doc.querySelector('[data-scope-btn="phase"]').click(); await wait();
   const set = async (id, v) => { const i = $("#in-" + id); i.value = v; i.dispatchEvent(new win.Event("change", { bubbles: true })); await wait(); return F.debug(); };
   const M = win.FabModel, last = () => win.FabUI.last;
@@ -184,7 +184,7 @@ async function run() {
   check("phases 1 to 5: that many fabs built, the rest shown as reserved plots", !ph.includes("BAD") && ph.length === 5, ph.join(" "));
   await set("phases", 6); check("phases limited to the five plots", win.FabUI.state.phases === 5, win.FabUI.state.phases);
   $("#resetAll").click(); await wait();
-  check("reset: back to 19,056 FFU", F.debug().ffuDrawn === 19056, F.debug().ffuDrawn);
+  check("reset: back to 9,723 FFU", F.debug().ffuDrawn === 9723, F.debug().ffuDrawn);
 
   check("no script errors", errors.length === 0, errors.join("; "));
   const failed = results.filter(r => !r.ok);

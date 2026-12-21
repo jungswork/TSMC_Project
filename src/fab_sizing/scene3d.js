@@ -437,6 +437,7 @@ function makePrototypes() {
   };
   P.etch = make(m => cluster(m, [[-1.5, -.35, 1.1], [1.1, -.55, 1.05], [-.65, -1.15, .95], [.45, -1.2, .95]], C.blue));
   P.film = make(m => { cluster(m, [[-1.6, -.2, 1.25], [1.45, -.2, 1.25], [0, -1.15, 1.2]], C.chw); m.cyl(0, 2.7, -1.15, .12, .7, C.mid, "y", 8); m.cyl(-1.6, 2.8, -.2, .1, .7, C.mid, "y", 8); });
+  P.epi = make(m => { cluster(m, [[-1.55, -.3, 1.2], [1.3, -.45, 1.15], [-.1, -1.2, 1.1]], C.cw); for (const [x, z] of [[-1.55, -.3], [1.3, -.45]]) m.cyl(x, 2.8, z, .14, .8, C.mid, "y", 8); });      // 磊晶：奈米片製程成長矽與矽鍺疊層
   P.diff = make(m => {      // 擴散爐管：高櫃，上方有加熱與排氣
     base(m, 3, 5.5); m.bev(0, 1.9, 0, 2.9, 3.24, 5.3, C.white, .14); m.bev(0, 3.85, -1.2, 2.3, .7, 2.6, C.steel, .1);
     m.cyl(-.6, 4.4, -1.4, .2, .6, C.mid, "y", 8); m.cyl(.6, 4.4, -1.4, .2, .6, C.mid, "y", 8);
@@ -1187,8 +1188,8 @@ function buildFab(info) {
       }
       const coils = []; for (const s of [-1, 1]) for (let x = x0 + 8; x < xEnd - 4; x += 8.4) coils.push(mat4(x, 1.2, s * (wid / 2 - SHAFT / 2), 0, 7.6, 3.6, .7));
       place(lc, "dcc", P.cube, coils, { mat: M.coil, foot: [8, 4], h: 5, y: .9 });
-      const order = ["euv", "duv", "track", "etch", "film", "diff", "imp", "cmp", "wet", "met"];
-      const size = { euv: [12.6, 5], duv: [8.4, 4], track: [6.4, 3.4], etch: [4.8, 4.2], film: [4.8, 4.2], diff: [3.4, 6.2], imp: [7.4, 4.6], cmp: [5.4, 4.4], wet: [8.4, 3.8], met: [3.6, 3.4] };
+      const order = ["euv", "duv", "track", "etch", "epi", "film", "diff", "imp", "cmp", "wet", "met"];
+      const size = { euv: [12.6, 5], duv: [8.4, 4], track: [6.4, 3.4], etch: [4.8, 4.2], epi: [4.8, 4.2], film: [4.8, 4.2], diff: [3.4, 6.2], imp: [7.4, 4.6], cmp: [5.4, 4.4], wet: [8.4, 3.8], met: [3.6, 3.4] };
       const zMax = wid / 2 - SHAFT - 5, zMin = 5.5, span0 = used - 16, need = order.map(k => (fl.tools[k] || 0) * (size[k][0] + 3.2) * (size[k][1] + 2.6)), total = need.reduce((a, b) => a + b, 0) || 1;
       // 每一區沿長度方向分到的寬度：依所需面積比例，但至少放得下一台；最後整體縮放到剛好排滿
       const raw = order.map((k, i) => (fl.tools[k] ? Math.max(size[k][0] + 3.2, span0 * need[i] / total) : 0)), fit = span0 / (raw.reduce((a, b) => a + b, 0) || 1);
@@ -1215,7 +1216,7 @@ function buildFab(info) {
     }
     {   // Clean SubFab：真空泵與尾氣處理，放在對應機台的正下方
       const h = HEIGHT.csub; columns(ls, h); const tag = {}, vac = [], ab = [];
-      for (const k of ["etch", "film", "diff", "imp"]) for (const p of toolPos[k] || []) { vac.push([...p, k]); if (k !== "imp") ab.push([...p, k]); }
+      for (const k of ["etch", "epi", "film", "diff", "imp"]) for (const p of toolPos[k] || []) { vac.push([...p, k]); if (k !== "imp") ab.push([...p, k]); }
       const spread = (n, src, fn) => { const out = [], z = []; for (let i = 0; i < n && src.length; i++) { const t = src[i % src.length]; out.push(fn(t, Math.floor(i / src.length))); z.push(t[2] + (t[1] > 0 ? "b" : "a")); } return [out, z]; };
       const [pl, pz] = spread(fl.dryPumps, vac, (t, k) => mat4(t[0] - 1.5 + (k % 3) * 1, 0, t[1] - 1 + Math.floor(k / 3) * 1.5, 0)), [al, az] = spread(fl.abatement, ab, (t, k) => mat4(t[0] + 1.9, 0, t[1] + .2 + k * 1.7, 0));
       place(ls, "pump", P.pump, pl, { foot: [2.4, 3], h: 2.6, y: .1, zone: i => pz[i] }); place(ls, "abate", P.abate, al, { foot: [2.2, 2.4], h: 4, y: .1, zone: i => az[i] });
@@ -1223,7 +1224,7 @@ function buildFab(info) {
     }
     {   // 天花板夾層：格柵、FFU、桁架
       const pitch = 1.2, grid = plane(len - 2, wid - 2 * SHAFT, clipMat(M.ceil), 0, .05, 0); lp.inner.add(grid);
-      // 依 1.2 m 的格位擺 FFU：黃光區鋪滿，其餘依覆蓋率挑格位，直到數量等於模型算出的台數
+      // 依 1.2 m 的格位擺 FFU：黃光區與其餘區域各依覆蓋率挑格位，直到數量等於模型算出的台數
       const fx = x0 + 2, fz = -(wid / 2 - SHAFT) + 1, nx = Math.floor((used - 4) / pitch), nz = Math.floor((wid - 2 * SHAFT - 2) / pitch), litho = [], other = [], cells = [];
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) (fx + i * pitch < lc.lithoEnd ? litho : other).push([i, j]);
       const wantL = Math.min(litho.length, Math.round(fl.ffuLitho)), wantO = Math.min(other.length, Math.max(0, fl.ffu - wantL));
@@ -1253,7 +1254,7 @@ function buildFab(info) {
 
   // ----- 屋頂：排氣洗滌塔與煙囪 -----
   {
-    const lv = at("roof"), sl = scrubMats(info.scrubbers, len, 0), a = sl.map(([x, yy, z, ry]) => mat4(x, yy, z, ry)); place(lv, "scrub", P.scrub, a, { foot: [10, 6], h: 14, y: .1, zone: () => "a" });
+    const lv = at("roof"), sl = scrubMats(info.scrubbers, len, 0), a = sl.map(([x, yy, z, ry]) => mat4(x, yy, z, ry)); place(lv, "scrub", P.scrub, a, { colors: a.map((_, i) => i >= a.length - (info.scrubberStandby || 0) ? new T.Color(.5, .53, .57) : new T.Color(1, 1, 1)), foot: [10, 6], h: 14, y: .1, zone: () => "a" });      // 灰色的是備機
     a.filter((_, i) => i % Math.max(6, Math.round(a.length / 9)) === 2).forEach(mx => plumes.push({ local: new T.Vector3(3.4, 17, 0).applyMatrix4(mx), parent: lv.group, small: true }));
     const m = new Mesher(); roofDeck(m, len, wid, 0, scrubHalf(sl), doorOf(f, cubPlan(f, info), info.plan).sz); addMesher(lv, m, true);
   }

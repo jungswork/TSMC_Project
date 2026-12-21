@@ -20,10 +20,10 @@ async function run() {
   check("single phase", $("#hsCap").textContent === "2 萬" && F.debug().mode === "fab", F.debug().mode);
   $("#hsStatsBtn").click(); await wait();
   const v = [...doc.querySelectorAll("#heroStats .hs-stat .v")].map(n => n.firstChild.textContent).join("|");
-  check("same figures as the full version", v === "5.6 萬|564|19,056|121|41|33", v);
+  check("same figures as the full version", v === "5.6 萬|454 萬|9,723|44|21|12", v);
   for (const name of ["cut", "explode", "site", "fab"]) { $(`[data-view="${name}"]`).click(); await wait(150); check("view " + name, F.debug().mode === name || (name === "cut" && F.debug().cut > .5), F.debug().mode); }
   $('[data-view="explode"]').click(); await wait(150); [...doc.querySelectorAll("#hsLevels button")].find(b => b.textContent.includes("管線層")).click(); await wait(150);
-  check("level card works", $("#heroCard h3").textContent === "管線層" && $("#heroCard").textContent.includes("121 台"));
+  check("level card works", $("#heroCard h3").textContent === "管線層" && $("#heroCard").textContent.includes("44 台") && $("#heroCard").textContent.includes("36 運轉＋8 備機"));
   check("no script errors", !errors.length, errors.join("; "));
   document.getElementById("result").textContent = JSON.stringify({ total: results.length, failed: results.filter(r => !r.ok).length, results }, null, 1);
 }

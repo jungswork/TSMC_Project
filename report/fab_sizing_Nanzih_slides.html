@@ -672,17 +672,18 @@ const DEFAULTS = {
   areaPerWafer: 2.8,        // 每月一片所需潔淨室面積 m²（28 萬 m² ÷ 10 萬片）
   crShareOfFloor: 0.225,    // 潔淨室佔總樓地板面積比例（20～25％）
   // --- 室內與外氣 ---
-  roomT: 22, roomRH: 45,    // 簡報第 7 頁定案
+  roomT: 22, roomRH: 43,    // 老師回饋：台積電的設計多為 22℃／43％，只有黃光區是 45％
   designPct: "0.4",
-  // --- 製程機台（步驟數法）---
+  // --- 製程機台：只用來決定 3D 模型裡各類機台畫幾台（示意），頁面不顯示台數，也不影響空調負荷 ---
   hoursPerMonth: 720,
   tools: [
     { key: "euv",   group: "微影", name: "EUV 曝光機",       steps: 25,  sampling: 1,    wph: 110, util: 0.80, kW: 1170 },
-    { key: "duv",   group: "微影", name: "DUV 曝光機",       steps: 65,  sampling: 1,    wph: 230, util: 0.85, kW: 150 },
+    { key: "duv",   group: "微影", name: "浸潤式 DUV 曝光機",       steps: 65,  sampling: 1,    wph: 230, util: 0.85, kW: 150 },
     { key: "track", group: "微影", name: "塗佈顯影機",       perScanner: 1, kW: 30 },
     { key: "etch",  group: "蝕刻", name: "乾蝕刻",           steps: 180, sampling: 1,    wph: 50,  util: 0.85, kW: 60 },
+    { key: "epi",   group: "薄膜", name: "磊晶",             steps: 20,  sampling: 1,    wph: 30,  util: 0.85, kW: 100 },
     { key: "film",  group: "薄膜", name: "薄膜沉積",         steps: 220, sampling: 1,    wph: 45,  util: 0.85, kW: 80 },
-    { key: "diff",  group: "擴散", name: "擴散與熱製程",     steps: 60,  sampling: 1,    wph: 40,  util: 0.85, kW: 80 },
+    { key: "diff",  group: "熱製程", name: "熱製程與退火",     steps: 60,  sampling: 1,    wph: 40,  util: 0.85, kW: 80 },
     { key: "imp",   group: "植入", name: "離子植入",         steps: 30,  sampling: 1,    wph: 150, util: 0.85, kW: 100 },
     { key: "cmp",   group: "CMP",  name: "化學機械研磨",     steps: 45,  sampling: 1,    wph: 40,  util: 0.85, kW: 50 },
     { key: "wet",   group: "濕式", name: "濕式清洗與濕蝕刻", steps: 200, sampling: 1,    wph: 200, util: 0.85, kW: 60 },
@@ -695,26 +696,27 @@ const DEFAULTS = {
   fracToPCW: 0.60,          // 由製程冷卻水帶走的比例；其餘隨製程排氣
   lightingDensity: 20,      // 照明與雜項 W/m²
   // --- FFU ---
-  lithoShare: 0.15, covLitho: 1.0, covOther: 0.40,
-  ffuArea: 1.44, ffuVelocity: 0.40, ffuWatt: 200,
+  lithoShare: 0.15, covLitho: 0.25, covOther: 0.25,      // 老師回饋：Class 100 非單向流，覆蓋率抓天花板的 1/4
+  ffuArea: 1.44, ffuVelocity: 0.45, ffuWatt: 200,       // 老師回饋：非單向流的流速 0.45 m/s
   // --- 乾盤管 DCC ---
   dccFaceVelocity: 2.5,     // 盤管迎風面風速 m/s
   dccUnitKW: 0,             // 單組容量；0 表示未指定，不算組數
   // --- 外氣空調箱 MAU ---
   oaFraction: 0.22,         // 外氣比例（1−χ）；2026-12-16 確認用 22％（簡報第 15 頁：依老師確認，20％ 排氣 ＋ 2％ 正壓）
-  mauUnitCMH: 72000,        // 簡報第 9 頁：盤管迎風面積 4.0 × 2.5 ＝ 10 m²，面風速 2.0 m/s，10 × 2.0 × 3,600
-  mauStandbyPer: 0,         // 每幾台運轉機配 1 台備援；0 表示只算運轉台數（簡報第 9 頁未含備援）
+  mauUnitCMH: 140000,       // 老師回饋：單台抓 140,000 CMH，台數才不會太多
+  mauStandbyPer: 5,         // 每幾台運轉機配 1 台備機；老師回饋：設備數量要加備機（比例是本組假設）
   mauStaticPa: 1200, mauFanEff: 0.65,
   precoolOn: true, precoolT: 21,   // 預冷盤管（18℃ 冰水回水）出風溫度
   mauSupplyT: 16,           // 再熱後送風溫度
   // --- 冰水主機 ---
-  chillerUnitRT: 2000,
+  chillerUnitRT: 3000,      // 老師回饋：一台以 3,000 RT 計算
   kWperRT_low: 0.60, kWperRT_med: 0.50,
-  chillerStandby: 1,        // 每個系統的備援台數
+  chillerStandby: 1,        // 每個系統的備機台數
   chwDeltaT: 6, chwPumpHead: 35, pumpEff: 0.75,
   // --- 冷卻水塔 ---
-  ctApproach: 4, ctRange: 5,
-  ctCellKW: 9600,           // 單格排熱量 kW；大型單格，SPX Marley NC 型錄單格最高 9,623 kW
+  ctDesignWb: 29, ctApproach: 3, ctRange: 6,      // 老師回饋：濕球 29℃ 時出水 32℃，溫差 6℃
+  ctAirCMH: 2000000,        // 老師回饋：每台水塔抓 200 萬 CMH 的風量
+  ctLG: 1.25,               // 水氣比（冷卻水與空氣的質量流率比），用來把風量換算成單台排熱量；本組假設
   ctStandby: 1,
   coc: 5,                   // 濃縮倍數
   cwPumpHead: 25,
@@ -723,6 +725,7 @@ const DEFAULTS = {
   // --- 其他設備（只影響各層的台數，不影響空調負荷）---
   exhaustShareOfOA: 0.909,  // 製程排氣佔外氣量的比例（簡報第 15 頁：排氣 20％ ÷ 外氣 22％）
   scrubberUnitCMH: 60000,   // 排氣洗滌塔單台風量
+  scrubberStandbyPer: 5,    // 洗滌塔每幾台運轉機配 1 台備機
   dryPumpsPerTool: 5,       // 蝕刻、薄膜、擴散、植入機台每台配幾台真空泵
   abatementPerTool: 1,      // 蝕刻、薄膜、擴散機台每台配幾台尾氣處理設備
   pcwHxUnitKW: 3000         // 製程冷卻水熱交換器單組容量
@@ -856,8 +859,10 @@ function computeModel(p) {
   // --- 5.8 冷卻水塔 ---
   const rejectKW = chilledKW + chillerKW;              // 排熱量 = 冷凍負荷 + 壓縮機耗電
   const cwFlow = rejectKW / (CP_WATER * p.ctRange);    // L/s
-  const ctRun = ceil(rejectKW / p.ctCellKW);
-  const cwSupplyT = d.wb + p.ctApproach;
+  // 單台排熱量由風量換算：空氣質量流率 × 水氣比 ＝ 冷卻水質量流率，再乘上比熱與溫差
+  const ctCellKW = p.ctAirCMH / PSY.v(oa.T, oa.W, P) / 3600 * p.ctLG * CP_WATER * p.ctRange;
+  const ctRun = ceil(rejectKW / ctCellKW);
+  const cwSupplyT = p.ctDesignWb + p.ctApproach;
   const evapCMD = rejectKW / HFG * 86.4;
   const blowdownCMD = p.coc > 1 ? evapCMD / (p.coc - 1) : NaN;
   const makeupCMD = evapCMD + blowdownCMD;
@@ -888,11 +893,12 @@ function computeModel(p) {
   const countOf = keys => sum(toolRows.filter(r => keys.includes(r.key)), r => r.count);
   const exhaustCMH = oaCMH * p.exhaustShareOfOA;
   const chillerUnits = lowRun + medRun + 2 * p.chillerStandby;
+  const scrubberRun = ceil(exhaustCMH / p.scrubberUnitCMH), scrubberStandby = p.scrubberStandbyPer > 0 ? ceil(scrubberRun / p.scrubberStandbyPer) : 0;
   const aux = {
     exhaustCMH,
-    scrubbers: ceil(exhaustCMH / p.scrubberUnitCMH),
-    dryPumps: ceil(countOf(["etch", "film", "diff", "imp"]) * p.dryPumpsPerTool),
-    abatement: ceil(countOf(["etch", "film", "diff"]) * p.abatementPerTool),
+    scrubbers: scrubberRun + scrubberStandby, scrubberRun, scrubberStandby,
+    dryPumps: ceil(countOf(["etch", "epi", "film", "diff", "imp"]) * p.dryPumpsPerTool),
+    abatement: ceil(countOf(["etch", "epi", "film", "diff"]) * p.abatementPerTool),
     pcwHxRun: ceil(pcwKW / p.pcwHxUnitKW), pcwHxStandby: 1,
     chwPumps: chillerUnits, cwPumps: chillerUnits       // 每台冰水主機各配一台冰水泵與冷卻水泵
   };
@@ -914,7 +920,7 @@ function computeModel(p) {
                lowRun, medRun, standbyEach: p.chillerStandby,
                total: lowRun + medRun + 2 * p.chillerStandby, kW: chillerKW,
                chwFlowLow, chwFlowMed, chwPumpKW },
-    tower: { rejectKW, cwFlow, cwFlowCMH: cwFlow * 3.6, run: ctRun, standby: p.ctStandby, total: ctRun + p.ctStandby,
+    tower: { cellKW: ctCellKW, rejectKW, cwFlow, cwFlowCMH: cwFlow * 3.6, run: ctRun, standby: p.ctStandby, total: ctRun + p.ctStandby,
              cwSupplyT, cwReturnT: cwSupplyT + p.ctRange, evapCMD, blowdownCMD, makeupCMD,
              cwPumpKW, fanKW: ctFanKW },
     avg: { chilledKW: avgChilledKW, rejectKW: avgRejectKW, evapCMD: avgEvapCMD },
@@ -1384,6 +1390,7 @@ function makePrototypes() {
   };
   P.etch = make(m => cluster(m, [[-1.5, -.35, 1.1], [1.1, -.55, 1.05], [-.65, -1.15, .95], [.45, -1.2, .95]], C.blue));
   P.film = make(m => { cluster(m, [[-1.6, -.2, 1.25], [1.45, -.2, 1.25], [0, -1.15, 1.2]], C.chw); m.cyl(0, 2.7, -1.15, .12, .7, C.mid, "y", 8); m.cyl(-1.6, 2.8, -.2, .1, .7, C.mid, "y", 8); });
+  P.epi = make(m => { cluster(m, [[-1.55, -.3, 1.2], [1.3, -.45, 1.15], [-.1, -1.2, 1.1]], C.cw); for (const [x, z] of [[-1.55, -.3], [1.3, -.45]]) m.cyl(x, 2.8, z, .14, .8, C.mid, "y", 8); });      // 磊晶：奈米片製程成長矽與矽鍺疊層
   P.diff = make(m => {      // 擴散爐管：高櫃，上方有加熱與排氣
     base(m, 3, 5.5); m.bev(0, 1.9, 0, 2.9, 3.24, 5.3, C.white, .14); m.bev(0, 3.85, -1.2, 2.3, .7, 2.6, C.steel, .1);
     m.cyl(-.6, 4.4, -1.4, .2, .6, C.mid, "y", 8); m.cyl(.6, 4.4, -1.4, .2, .6, C.mid, "y", 8);
@@ -2134,8 +2141,8 @@ function buildFab(info) {
       }
       const coils = []; for (const s of [-1, 1]) for (let x = x0 + 8; x < xEnd - 4; x += 8.4) coils.push(mat4(x, 1.2, s * (wid / 2 - SHAFT / 2), 0, 7.6, 3.6, .7));
       place(lc, "dcc", P.cube, coils, { mat: M.coil, foot: [8, 4], h: 5, y: .9 });
-      const order = ["euv", "duv", "track", "etch", "film", "diff", "imp", "cmp", "wet", "met"];
-      const size = { euv: [12.6, 5], duv: [8.4, 4], track: [6.4, 3.4], etch: [4.8, 4.2], film: [4.8, 4.2], diff: [3.4, 6.2], imp: [7.4, 4.6], cmp: [5.4, 4.4], wet: [8.4, 3.8], met: [3.6, 3.4] };
+      const order = ["euv", "duv", "track", "etch", "epi", "film", "diff", "imp", "cmp", "wet", "met"];
+      const size = { euv: [12.6, 5], duv: [8.4, 4], track: [6.4, 3.4], etch: [4.8, 4.2], epi: [4.8, 4.2], film: [4.8, 4.2], diff: [3.4, 6.2], imp: [7.4, 4.6], cmp: [5.4, 4.4], wet: [8.4, 3.8], met: [3.6, 3.4] };
       const zMax = wid / 2 - SHAFT - 5, zMin = 5.5, span0 = used - 16, need = order.map(k => (fl.tools[k] || 0) * (size[k][0] + 3.2) * (size[k][1] + 2.6)), total = need.reduce((a, b) => a + b, 0) || 1;
       // 每一區沿長度方向分到的寬度：依所需面積比例，但至少放得下一台；最後整體縮放到剛好排滿
       const raw = order.map((k, i) => (fl.tools[k] ? Math.max(size[k][0] + 3.2, span0 * need[i] / total) : 0)), fit = span0 / (raw.reduce((a, b) => a + b, 0) || 1);
@@ -2162,7 +2169,7 @@ function buildFab(info) {
     }
     {   // Clean SubFab：真空泵與尾氣處理，放在對應機台的正下方
       const h = HEIGHT.csub; columns(ls, h); const tag = {}, vac = [], ab = [];
-      for (const k of ["etch", "film", "diff", "imp"]) for (const p of toolPos[k] || []) { vac.push([...p, k]); if (k !== "imp") ab.push([...p, k]); }
+      for (const k of ["etch", "epi", "film", "diff", "imp"]) for (const p of toolPos[k] || []) { vac.push([...p, k]); if (k !== "imp") ab.push([...p, k]); }
       const spread = (n, src, fn) => { const out = [], z = []; for (let i = 0; i < n && src.length; i++) { const t = src[i % src.length]; out.push(fn(t, Math.floor(i / src.length))); z.push(t[2] + (t[1] > 0 ? "b" : "a")); } return [out, z]; };
       const [pl, pz] = spread(fl.dryPumps, vac, (t, k) => mat4(t[0] - 1.5 + (k % 3) * 1, 0, t[1] - 1 + Math.floor(k / 3) * 1.5, 0)), [al, az] = spread(fl.abatement, ab, (t, k) => mat4(t[0] + 1.9, 0, t[1] + .2 + k * 1.7, 0));
       place(ls, "pump", P.pump, pl, { foot: [2.4, 3], h: 2.6, y: .1, zone: i => pz[i] }); place(ls, "abate", P.abate, al, { foot: [2.2, 2.4], h: 4, y: .1, zone: i => az[i] });
@@ -2170,7 +2177,7 @@ function buildFab(info) {
     }
     {   // 天花板夾層：格柵、FFU、桁架
       const pitch = 1.2, grid = plane(len - 2, wid - 2 * SHAFT, clipMat(M.ceil), 0, .05, 0); lp.inner.add(grid);
-      // 依 1.2 m 的格位擺 FFU：黃光區鋪滿，其餘依覆蓋率挑格位，直到數量等於模型算出的台數
+      // 依 1.2 m 的格位擺 FFU：黃光區與其餘區域各依覆蓋率挑格位，直到數量等於模型算出的台數
       const fx = x0 + 2, fz = -(wid / 2 - SHAFT) + 1, nx = Math.floor((used - 4) / pitch), nz = Math.floor((wid - 2 * SHAFT - 2) / pitch), litho = [], other = [], cells = [];
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) (fx + i * pitch < lc.lithoEnd ? litho : other).push([i, j]);
       const wantL = Math.min(litho.length, Math.round(fl.ffuLitho)), wantO = Math.min(other.length, Math.max(0, fl.ffu - wantL));
@@ -2200,7 +2207,7 @@ function buildFab(info) {
 
   // ----- 屋頂：排氣洗滌塔與煙囪 -----
   {
-    const lv = at("roof"), sl = scrubMats(info.scrubbers, len, 0), a = sl.map(([x, yy, z, ry]) => mat4(x, yy, z, ry)); place(lv, "scrub", P.scrub, a, { foot: [10, 6], h: 14, y: .1, zone: () => "a" });
+    const lv = at("roof"), sl = scrubMats(info.scrubbers, len, 0), a = sl.map(([x, yy, z, ry]) => mat4(x, yy, z, ry)); place(lv, "scrub", P.scrub, a, { colors: a.map((_, i) => i >= a.length - (info.scrubberStandby || 0) ? new T.Color(.5, .53, .57) : new T.Color(1, 1, 1)), foot: [10, 6], h: 14, y: .1, zone: () => "a" });      // 灰色的是備機
     a.filter((_, i) => i % Math.max(6, Math.round(a.length / 9)) === 2).forEach(mx => plumes.push({ local: new T.Vector3(3.4, 17, 0).applyMatrix4(mx), parent: lv.group, small: true }));
     const m = new Mesher(); roofDeck(m, len, wid, 0, scrubHalf(sl), doorOf(f, cubPlan(f, info), info.plan).sz); addMesher(lv, m, true);
   }
@@ -2786,7 +2793,7 @@ window.Fab3D = {
   /* ---------- 來源標籤 ---------- */
   const SRC = {
     target: "指定目標", public: "公開資料", repo: "本專案分析", lecture: "講義",
-    group: "本組簡報", lit: "文獻", assume: "本組假設"
+    group: "本組簡報", lit: "文獻", assume: "本組假設", teacher: "老師回饋"
   };
   const badge = src => el("span", { class: "badge badge-" + src, text: SRC[src] });
 
@@ -2796,7 +2803,6 @@ window.Fab3D = {
   const GROUPS = [
     { id: "target", title: "目標與規模", open: true },
     { id: "room", title: "室內條件" },
-    { id: "tools", title: "製程機台（步驟數法）" },
     { id: "heat", title: "機台熱量" },
     { id: "ffu", title: "FFU 與乾盤管" },
     { id: "mau", title: "外氣空調箱 MAU" },
@@ -2816,11 +2822,11 @@ window.Fab3D = {
       note: "文獻描述 Fab 18 為 20～25％。" },
 
     { g: "room", key: "roomT", label: "室內溫度", unit: "℃", min: 20, max: 25, step: 0.5, src: "group" },
-    { g: "room", key: "roomRH", label: "室內相對濕度", unit: "％", min: 35, max: 55, step: 1, src: "group",
-      note: "簡報第 7 頁定案：22℃／45％ RH，露點約 9℃。" },
+    { g: "room", key: "roomRH", label: "室內相對濕度", unit: "％", min: 35, max: 55, step: 1, src: "teacher",
+      note: "台積電的設計多為 22℃／43％，只有黃光區是 22℃／45％；容許偏差統一寫 ±0.5℃、±3％。" },
 
     { g: "heat", key: "toolPowerDensity", label: "機台用電密度", unit: "W/m²", min: 500, max: 2500, step: 50, src: "public",
-      note: "環評單期 21.1 萬 kW × 文獻的機台占比 40.4％ ÷ 5.6 萬 m²。環評值是推估上限，所以這是保守側。只在「功率密度」算法下使用。" },
+      note: "環評單期 21.1 萬 kW × 文獻的機台占比 40.4％ ÷ 5.6 萬 m²。環評值是推估上限，所以這是保守側。機台的發熱只用這個密度計算，和機台台數無關。" },
     { g: "heat", key: "fracToAir", label: "散到室內空氣的比例", unit: "％", min: 10, max: 70, step: 1, pct: true, src: "assume",
       note: "由乾盤管帶走。" },
     { g: "heat", key: "fracToPCW", label: "製程冷卻水帶走的比例", unit: "％", min: 20, max: 80, step: 1, pct: true, src: "assume",
@@ -2828,31 +2834,31 @@ window.Fab3D = {
     { g: "heat", key: "lightingDensity", label: "照明與雜項", unit: "W/m²", min: 0, max: 50, step: 1, src: "assume" },
 
     { g: "ffu", key: "lithoShare", label: "黃光區面積占比", unit: "％", min: 5, max: 30, step: 1, pct: true, src: "assume" },
-    { g: "ffu", key: "covLitho", label: "黃光區 FFU 覆蓋率", unit: "％", min: 60, max: 100, step: 1, pct: true, src: "group",
-      note: "簡報第 5 頁：黃光區佔 15％，覆蓋率 100％。" },
-    { g: "ffu", key: "covOther", label: "其餘區域 FFU 覆蓋率", unit: "％", min: 10, max: 80, step: 1, pct: true, src: "assume",
-      note: "簡報第 5 頁：其餘區域 40％，加權平均 49％。" },
-    { g: "ffu", key: "ffuVelocity", label: "FFU 面風速", unit: "m/s", min: 0.25, max: 0.5, step: 0.01, src: "group",
-      note: "簡報第 5 頁：0.3～0.45 m/s，單期模型取 0.40 m/s。" },
+    { g: "ffu", key: "covLitho", label: "黃光區 FFU 覆蓋率", unit: "％", min: 10, max: 100, step: 1, pct: true, src: "teacher",
+      note: "Class 100 的設計，覆蓋率抓天花板的 1/4。" },
+    { g: "ffu", key: "covOther", label: "其餘區域 FFU 覆蓋率", unit: "％", min: 10, max: 80, step: 1, pct: true, src: "teacher",
+      note: "同上，全廠一律 25％。" },
+    { g: "ffu", key: "ffuVelocity", label: "FFU 面風速", unit: "m/s", min: 0.25, max: 0.5, step: 0.01, src: "teacher",
+      note: "非單向流的流速是 0.45 m/s。" },
     { g: "ffu", key: "ffuWatt", label: "FFU 單台耗電", unit: "W", min: 50, max: 400, step: 10, src: "assume" },
     { g: "ffu", key: "dccFaceVelocity", label: "乾盤管迎風面風速", unit: "m/s", min: 1.5, max: 3.5, step: 0.1, src: "assume" },
     { g: "ffu", key: "dccUnitKW", label: "乾盤管單組容量", unit: "kW", min: 0, max: 500, step: 10, src: "assume",
       note: "沒有公開的標準值；填 0 表示不計組數，只算總容量與迎風面積。" },
 
     { g: "mau", key: "oaFraction", label: "外氣比例（1−χ）", unit: "％", min: 2, max: 40, step: 0.5, pct: true, src: "group",
-      note: "簡報第 15 頁：外氣比 22％ 依老師確認（20％ 排氣 ＋ 2％ 正壓）；指外氣佔循環風量的比例。" },
-    { g: "mau", key: "mauUnitCMH", label: "MAU 單台風量", unit: "CMH", min: 50000, max: 200000, step: 1000, src: "group",
-      note: "簡報第 9 頁初選：盤管迎風面積 4.0 × 2.5 ＝ 10 m²、面風速 2.0 m/s，仍須核對風機靜壓、盤管冷量與除濕能力。節能案例常見 10～14 萬 CMH。" },
-    { g: "mau", key: "mauStandbyPer", label: "每幾台運轉機配 1 台備援", unit: "台", min: 0, max: 10, step: 1, src: "group",
-      note: "填 0 表示只算運轉台數，未含備援（簡報第 9 頁）。節能案例為每區 6 台含 1 台備用，可填 5 試算。" },
+      note: "簡報第 15 頁：外氣比 22％ 依老師確認（20％ 排氣 ＋ 2％ 正壓）；指外氣佔總送風量的比例。" },
+    { g: "mau", key: "mauUnitCMH", label: "MAU 單台風量", unit: "CMH", min: 50000, max: 200000, step: 1000, src: "teacher",
+      note: "單台抓 140,000 CMH，台數才不會太多。" },
+    { g: "mau", key: "mauStandbyPer", label: "每幾台運轉機配 1 台備機", unit: "台", min: 0, max: 10, step: 1, src: "assume",
+      note: "老師回饋：設備數量要加備機。比例是本組假設，節能案例為每區 6 台含 1 台備用；填 0 表示不設。" },
     { g: "mau", key: "precoolOn", label: "設預冷盤管（用 18℃ 冰水回水）", type: "check", src: "lecture",
       note: "講義 HVAC p31。預冷段的負荷改由中溫冰機承擔。" },
     { g: "mau", key: "precoolT", label: "預冷後溫度", unit: "℃", min: 15, max: 28, step: 0.5, src: "assume" },
     { g: "mau", key: "mauSupplyT", label: "再熱後送風溫度", unit: "℃", min: 11, max: 22, step: 0.5, src: "assume" },
 
-    { g: "chiller", key: "chillerUnitRT", label: "冰水主機單台容量", unit: "RT", min: 500, max: 4000, step: 100, src: "lit",
-      note: "離心式主機單台可達 2,000 RT 以上。" },
-    { g: "chiller", key: "chillerStandby", label: "每個系統的備援台數", unit: "台", min: 0, max: 3, step: 1, src: "lit",
+    { g: "chiller", key: "chillerUnitRT", label: "冰水主機單台容量", unit: "RT", min: 500, max: 4000, step: 100, src: "teacher",
+      note: "一台以 3,000 RT 計算。" },
+    { g: "chiller", key: "chillerStandby", label: "每個系統的備機台數", unit: "台", min: 0, max: 3, step: 1, src: "lit",
       note: "低溫、中溫兩個系統各自計算。" },
     { g: "chiller", key: "kWperRT_low", label: "低溫系統效率", unit: "kW/RT", min: 0.4, max: 0.9, step: 0.01, src: "assume" },
     { g: "chiller", key: "kWperRT_med", label: "中溫系統效率", unit: "kW/RT", min: 0.3, max: 0.8, step: 0.01, src: "assume",
@@ -2860,12 +2866,17 @@ window.Fab3D = {
     { g: "chiller", key: "chwDeltaT", label: "冰水供回水溫差", unit: "℃", min: 4, max: 10, step: 0.5, src: "lecture",
       note: "講義 HVAC p3 以 6℃ 計算。" },
 
-    { g: "tower", key: "ctApproach", label: "趨近溫度", unit: "℃", min: 1, max: 8, step: 0.5, src: "lit",
-      note: "冷卻水出水溫度 ＝ 外氣濕球 ＋ 趨近溫度。" },
-    { g: "tower", key: "ctRange", label: "冷卻水溫差", unit: "℃", min: 3, max: 8, step: 0.5, src: "lit" },
-    { g: "tower", key: "ctCellKW", label: "單格排熱量", unit: "kW", min: 2000, max: 15000, step: 100, src: "lit",
-      note: "大型單格：SPX Marley NC 型錄的單格容量範圍到 9,623 kW。原本用 4,535 kW（1,000 冷卻噸），格數會多一倍。" },
-    { g: "tower", key: "ctStandby", label: "備援格數", unit: "格", min: 0, max: 4, step: 1, src: "lit" },
+    { g: "tower", key: "ctDesignWb", label: "水塔設計濕球", unit: "℃", min: 26, max: 31, step: 0.1, src: "teacher",
+      note: "水塔在濕球 29℃ 時出水 32℃。楠梓 0.4％ 的設計濕球是 28.4℃，略低於這個值。" },
+    { g: "tower", key: "ctApproach", label: "趨近溫度", unit: "℃", min: 1, max: 8, step: 0.5, src: "teacher",
+      note: "冷卻水出水溫度 ＝ 水塔設計濕球 ＋ 趨近溫度。" },
+    { g: "tower", key: "ctRange", label: "冷卻水溫差", unit: "℃", min: 3, max: 8, step: 0.5, src: "teacher",
+      note: "以 6℃ 溫差計算。" },
+    { g: "tower", key: "ctAirCMH", label: "單台風量", unit: "CMH", min: 500000, max: 3000000, step: 50000, src: "teacher",
+      note: "每台水塔抓 200 萬 CMH 的風量。" },
+    { g: "tower", key: "ctLG", label: "水氣比", unit: "倍", min: 0.8, max: 1.8, step: 0.05, src: "assume",
+      note: "冷卻水與空氣的質量流率比。單台排熱量 ＝ 空氣質量流率 × 水氣比 × 比熱 × 溫差；數值是本組假設，1.0～1.5 之間台數會差到三成。" },
+    { g: "tower", key: "ctStandby", label: "備機台數", unit: "台", min: 0, max: 4, step: 1, src: "lit" },
     { g: "tower", key: "coc", label: "濃縮倍數", unit: "倍", min: 2, max: 10, step: 0.5, src: "assume",
       note: "倍數越高排放水越少，受補充水水質限制。" },
     { g: "tower", key: "hxApproach", label: "熱交換器趨近溫度", unit: "℃", min: 0.5, max: 3, step: 0.5, src: "assume",
@@ -2882,12 +2893,10 @@ window.Fab3D = {
     { g: "aux", key: "exhaustShareOfOA", label: "製程排氣佔外氣量", unit: "％", min: 30, max: 95, step: 0.1, pct: true, src: "group",
       note: "簡報第 15 頁：外氣 22％ 中有 20％ 補足製程排氣、2％ 維持正壓，20 ÷ 22 ≈ 90.9％。" },
     { g: "aux", key: "scrubberUnitCMH", label: "排氣洗滌塔單台風量", unit: "CMH", min: 20000, max: 150000, step: 5000, src: "assume" },
-    { g: "aux", key: "dryPumpsPerTool", label: "每台機台配幾台真空泵", unit: "台", min: 0, max: 12, step: 0.5, src: "assume",
-      note: "只算蝕刻、薄膜、擴散、植入機台。" },
-    { g: "aux", key: "abatementPerTool", label: "每台機台配幾台尾氣處理", unit: "台", min: 0, max: 3, step: 0.25, src: "assume",
-      note: "只算蝕刻、薄膜、擴散機台。" },
+    { g: "aux", key: "scrubberStandbyPer", label: "洗滌塔每幾台運轉機配 1 台備機", unit: "台", min: 0, max: 10, step: 1, src: "assume",
+      note: "老師回饋：設備數量要加備機；比例是本組假設。" },
     { g: "aux", key: "pcwHxUnitKW", label: "製程冷卻水熱交換器單組容量", unit: "kW", min: 500, max: 10000, step: 100, src: "assume",
-      note: "另加 1 組備援。冰水泵與冷卻水泵固定為每台冰水主機各配 1 台。" }
+      note: "另加 1 組備機。冰水泵與冷卻水泵固定為每台冰水主機各配 1 台。" }
   ];
   const TOOL_FIELDS = [
     { f: "steps", head: "步驟數", min: 0, max: 600, step: 5 },
@@ -3004,7 +3013,6 @@ window.Fab3D = {
       const gcount = el("span", { class: "gcount" });
       const details = el("details", { open: g.open || false },
         el("summary", null, el("span", { text: g.title }), gcount), body);
-      if (g.id === "tools") body.append(...buildToolTable());
       for (const pm of PARAMS) if (pm.g === g.id) body.append(buildRow(pm));
       groupEls[g.id] = { details, gcount };
       host.append(details);
@@ -3041,7 +3049,7 @@ window.Fab3D = {
       input.title = changed ? "預設 " + num(fd.pct ? d * 100 : d, 2) : "";
       if (changed) bump("tools");
     }
-    {
+    if (samplingCtl) {
       const { mi, row, range, num: numIn, revert } = samplingCtl;
       const v = state.tools[mi].sampling, d = DEFAULTS.tools[mi].sampling;
       const shown = Number((v * 100).toFixed(2));
@@ -3072,8 +3080,8 @@ window.Fab3D = {
     $("#resetAll").disabled = total === 0;
   }
 
-  // MAU 台數的組成；沒有設備援時要寫明「未含備援」，避免和冰水主機、水塔的含備援台數混淆
-  const mauSplit = (m, k) => m.standby ? `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備援` : `${num(m.run * k)} 台運轉，未含備援`;
+  // MAU 台數的組成；沒有設備機時要寫明「未含備機」，避免和冰水主機、水塔的含備機台數混淆
+  const mauSplit = (m, k) => m.standby ? `${num(m.run * k)} 運轉＋${num(m.standby * k)} 備機` : `${num(m.run * k)} 台運轉，未含備機`;
 
   /* ---------- 1 設計目標 ---------- */
   function renderTarget(out) {
@@ -3081,16 +3089,16 @@ window.Fab3D = {
     $("#heroSub").textContent = `2 奈米（N2）・12 吋晶圓・單期 ${compact(state.wspm)} 片 × ${state.phases} 期`;
 
     const d = SITE.cooling[state.designPct];
-    const mauSb = state.mauStandbyPer > 0 ? `每 ${state.mauStandbyPer} 台配 1 台` : "未含備援";
+    const mauSb = state.mauStandbyPer > 0 ? `每 ${state.mauStandbyPer} 台配 1 台` : "未含備機";
     const rows = [
       ["製程與晶圓", "2 奈米（N2）、12 吋晶圓", "target", "專題指定"],
       ["月產能", `全園區 ${compact(state.wspm * state.phases)} 片；單期 ${compact(state.wspm)} 片 × ${state.phases} 期`, "target",
         "各期均分是本組假設，台積電未公布各期產能"],
-      ["潔淨度", "製程走道 ISO Class 5；機台微環境 ISO Class 1", "group", "簡報第 6 頁，ISO 14644-1"],
-      ["溫濕度", `${num(state.roomT, 1)}℃、${num(state.roomRH)}％ RH（露點 ${num(out.air.room.dew, 1)}℃）；黃光區 ±0.5℃、±1％`, "group", "簡報第 7 頁"],
+      ["潔淨度", "製程區 Class 100（ISO Class 5），非單向流；走道 Class 1000（ISO Class 6）；機台內部的微環境不在廠房設計範圍", "teacher", "老師對期末簡報的回饋"],
+      ["溫濕度", `${num(state.roomT, 1)}℃、${num(state.roomRH)}％ RH（露點 ${num(out.air.room.dew, 1)}℃）；黃光區 45％；容許偏差 ±0.5℃、±3％`, "teacher", "老師對期末簡報的回饋"],
       ["外氣設計點", `夏季 ${state.designPct}％：焓 ${num(d.h, 1)} kJ/kg、濕球 ${num(d.wb, 1)}℃；冬季 99.6％ 乾球 ${num(SITE.heatingDb["99.6"], 1)}℃`, "repo",
         "02 氣候分析，氣象署高雄站 2022–2025"],
-      ["備援", `冰水主機每系統 N+${state.chillerStandby}；冷卻水塔 N+${state.ctStandby}；MAU ${mauSb}`, "lit", "工程實務文章與節能案例"],
+      ["備機", `冰水主機每系統 N+${state.chillerStandby}；冷卻水塔 N+${state.ctStandby}；MAU ${mauSb}；洗滌塔${state.scrubberStandbyPer > 0 ? `每 ${state.scrubberStandbyPer} 台配 1 台` : "未含備機"}`, "teacher", "老師回饋：設備數量要加備機；比例參考工程實務文章與節能案例"],
       ["用電上限", `單期 ${compact(ANCHORS.phasePowerKW)} kW`, "public", "環評差異分析報告 113.04：第一、二期合計 421,273 kW"],
       ["用水上限", `單期 ${compact(ANCHORS.phaseWaterCMD)} CMD；回收率 82％，工業用水全用再生水`, "public", "同上：第一、二期合計 43,000 CMD"],
       ["氣態分子污染", "微環境 ISO-AMC Class −9 以下（只列目標，本頁不計算）", "group", "簡報第 6 頁"]
@@ -3111,15 +3119,15 @@ window.Fab3D = {
     const tiles = [
       { label: "潔淨室面積", value: compact(out.scale.area * k), unit: "m²", src: "public",
         sub: `總樓地板約 ${compact(out.scale.floorArea * k)} m²` },
-      { label: "製程機台", value: num(out.tools.count * k), unit: "台", src: "assume",
-        sub: `${num(out.tools.per10k)} 台／萬片，其中 EUV ${num(euv * k)} 台` },
-      { label: "FFU", value: compact(out.ffu.count * k), unit: "台", src: "group",
-        sub: `循環風量 ${compact(out.ffu.recircFlow * k)} m³/s，過盤管溫升 ${num(out.dcc.recircDeltaT, 1)}℃` },
-      { label: "外氣空調箱 MAU", value: num(out.mau.total * k), unit: "台", src: "group",
+      { label: "製程排氣量", value: compact(out.aux.exhaustCMH * k), unit: "CMH", src: "group",
+        sub: `總送風量的 20％；排氣洗滌塔 ${num(out.aux.scrubberRun * k)} 運轉＋${num(out.aux.scrubberStandby * k)} 備機` },
+      { label: "FFU", value: compact(out.ffu.count * k), unit: "台", src: "teacher",
+        sub: `總送風量 ${compact(out.ffu.recircFlow * 3600 * k)} CMH，過盤管溫升 ${num(out.dcc.recircDeltaT, 1)}℃` },
+      { label: "外氣空調箱 MAU", value: num(out.mau.total * k), unit: "台", src: "teacher",
         sub: `${mauSplit(out.mau, k)}；外氣 ${compact(out.mau.oaCMH * k)} CMH` },
-      { label: "冰水主機", value: num(out.chiller.total * k), unit: "台", src: "lit",
+      { label: "冰水主機", value: num(out.chiller.total * k), unit: "台", src: "teacher",
         sub: `低溫 ${out.chiller.lowRun * k}＋${sb * k}、中溫 ${out.chiller.medRun * k}＋${sb * k}；共 ${compact(out.chiller.totalRT * k)} RT` },
-      { label: "冷卻水塔", value: num(out.tower.total * k), unit: "格", src: "assume",
+      { label: "冷卻水塔", value: num(out.tower.total * k), unit: "台", src: "teacher",
         sub: `排熱 ${mw(out.tower.rejectKW * k)} MW；出水 ${num(out.tower.cwSupplyT, 1)}℃` },
       { label: "水塔補水", value: num(Math.round(out.tower.makeupCMD * k)), unit: "CMD", src: "assume",
         sub: `設計尖峰；年平均蒸發約 ${num(Math.round(out.avg.evapCMD * k))} CMD` },
@@ -3224,12 +3232,18 @@ window.Fab3D = {
    * 圖永遠畫「單一期」這一棟；顯示範圍切到全園區時，只有標註的數字乘上期數。
    * ------------------------------------------------------------------ */
   const unitFor = (n, cap) => { for (const u of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) if (n / u <= cap) return u; return 10000; };
+  // 2 奈米（奈米片 GAA）製程裡，各類機台和成熟製程不同的地方
+  const EQ_N2 = {
+    euv: "關鍵層使用；台積電表示到 A16 都不需要 High-NA 機型", duv: "其餘層使用",
+    etch: "新增選擇性蝕刻：移除矽鍺犧牲層，釋放奈米片通道", epi: "成長矽與矽鍺交替的疊層，以及源極、汲極；是奈米片製程新增的關鍵步驟",
+    film: "原子層沉積包覆奈米片四周的閘極，並填入內間隔層"
+  };
   let heroSel = null;           // 目前選取的樓層代號
   let heroEq = null;            // 目前選取的設備代號（只有 3D 場景會用到）
   // 每種設備一句話說明用途，點選後顯示
   const EQ_USE = {
-    euv: "用 13.5 nm 極紫外光曝光最細的線路", duv: "用深紫外光曝光較寬的線路", track: "塗光阻、曝光後顯影，和曝光機一對一相連",
-    etch: "用電漿把沒有光阻保護的材料移除", film: "沉積導體與絕緣薄膜", diff: "高溫氧化、退火與擴散", imp: "把摻雜離子打進矽晶圓",
+    euv: "用 13.5 nm 極紫外光曝光最細的線路", duv: "用深紫外光曝光其餘的線路", epi: "在晶圓上成長單晶矽與矽鍺層", track: "塗光阻、曝光後顯影，和曝光機一對一相連",
+    etch: "用電漿把沒有光阻保護的材料移除", film: "沉積導體與絕緣薄膜（ALD、CVD、PVD）", diff: "高溫氧化與退火", imp: "把摻雜離子打進矽晶圓",
     cmp: "把表面磨平，才能繼續往上疊下一層", wet: "用藥液與純水清洗、蝕刻", met: "量測線寬、膜厚與缺陷",
     dcc: "回風經過這裡，用中溫冰水把機台的熱帶走，不除濕", ffu: "把空氣過濾後往下吹，維持潔淨度", pump: "替正上方的製程腔體抽真空", abate: "處理製程尾氣，再送往屋頂洗滌塔",
     hx: "把機台冷卻水的熱交換給冰水", gear: "只表示位置，沒有估算數量", mau: "把外氣過濾、降溫、除濕後送進廠內", scrub: "洗掉排氣中的酸鹼，再由煙囪排放",
@@ -3382,7 +3396,7 @@ window.Fab3D = {
     });
 
     // --- Clean SubFab：真空泵、尾氣處理 ---
-    level("csub", FAB, "Clean SubFab", `真空泵 ${num(ax.dryPumps)} 台、尾氣處理 ${num(ax.abatement)} 台`, (g, z, h) => {
+    level("csub", FAB, "Clean SubFab", "真空泵、尾氣處理（示意）", (g, z, h) => {
       const uP = unitFor(ax.dryPumps, 120), nP = Math.ceil(ax.dryPumps / uP);
       const uA = unitFor(ax.abatement, 44), nA = Math.ceil(ax.abatement / uA);
       const wP = (FAB.W - 60) * .52, wA = (FAB.W - 60) * .44;
@@ -3394,13 +3408,13 @@ window.Fab3D = {
         n.append(seg(px, py, px, G - (z + h) - (bb.y + bb.d / 2) * DY, "d-line"));
       };
       drawBoxes(g, FAB.bx, pumps.concat(abate));
-      bayLabel(g, FAB.bx, z, 24, 24 + pumps.width, `真空泵 ${num(ax.dryPumps * k)} 台`, "真空泵");
-      bayLabel(g, FAB.bx, z, xA, xA + abate.width, `尾氣處理 ${num(ax.abatement * k)} 台`, "尾氣處理");
+      bayLabel(g, FAB.bx, z, 24, 24 + pumps.width, "真空泵（示意）", "真空泵");
+      bayLabel(g, FAB.bx, z, xA, xA + abate.width, "尾氣處理（示意）", "尾氣處理");
     });
 
     // --- 潔淨室：製程機台依製程分區 ---
-    const shortName = { etch: "蝕刻", film: "薄膜", diff: "擴散", imp: "植入", cmp: "CMP", wet: "濕式", met: "量測" };
-    const smallKeys = ["etch", "film", "diff", "imp", "cmp", "wet", "met"];
+    const shortName = { etch: "蝕刻", epi: "磊晶", film: "薄膜", diff: "熱製程", imp: "植入", cmp: "CMP", wet: "濕式", met: "量測" };
+    const smallKeys = ["etch", "epi", "film", "diff", "imp", "cmp", "wet", "met"];
     const uTool = unitFor(smallKeys.reduce((s, key) => s + tr[key].count, 0), 120);
     const uEuv = unitFor(tr.euv.count, 12), uDuv = unitFor(tr.duv.count, 15);
     const bays = [
@@ -3415,7 +3429,7 @@ window.Fab3D = {
     const natW = bays.map(b => b.parts.reduce((s, p) => s + colsOf(p.n, p.rows) * (p.bw + 4), 0) + partGap * (b.parts.length - 1));
     const fTool = Math.min(1.3, (innerW - bayGap * (bays.length - 1)) / natW.reduce((a, b) => a + b, 0));
     let lithoRange = [12, 12];
-    level("clean", FAB, "潔淨室", `製程機台 ${num(out.tools.count)} 台`, (g, z, h) => {
+    level("clean", FAB, "潔淨室", "製程機台（示意）", (g, z, h) => {
       const boxes = [], labels = [];
       let x = 12;
       bays.forEach((bay, bi) => {
@@ -3426,7 +3440,7 @@ window.Fab3D = {
           boxes.push(...part);
           x += wAvail + (pi < bay.parts.length - 1 ? partGap : 0);
         });
-        labels.push([x0, x, `${bay.label} ${num(bay.count * k)}`, bay.label]);
+        labels.push([x0, x, bay.label, bay.label]);
         if (bi === 0) lithoRange = [x0 - 6, x + bayGap / 2];
         x += bayGap;
       });
@@ -3470,7 +3484,7 @@ window.Fab3D = {
       // 乾盤管沒有公開的單組容量，圖上固定畫三片代表「回風道裡有盤管」，數量看資訊卡
       const dcc = [0, 1, 2].map(i => ({ x: xs + 12, y: 16 + i * 34, z, w: SHAFT - 26, d: 16, h: 30, cls: "k-air", deco: deco.hx }));
       drawBoxes(g, FAB.bx, dcc);
-      bayLabel(g, FAB.bx, z, 12, xs - 8, `FFU ${num(out.ffu.count * k)} 台（黃光區全面覆蓋，其餘 ${num(state.covOther * 100)}％）`, `FFU ${num(out.ffu.count * k)} 台`);
+      bayLabel(g, FAB.bx, z, 12, xs - 8, `FFU ${num(out.ffu.count * k)} 台（平均覆蓋率 ${num(out.ffu.coverage * 100)}％）`, `FFU ${num(out.ffu.count * k)} 台`);
       bayLabel(g, FAB.bx, z, xs, FAB.W, "乾盤管", "DCC");
     });
 
@@ -3487,7 +3501,7 @@ window.Fab3D = {
     const stacks = [];
     level("roof", FAB, "屋頂", `排氣洗滌塔 ${num(ax.scrubbers)} 台`, (g, z) => {
       const u = unitFor(ax.scrubbers, 45), n = Math.ceil(ax.scrubbers / u);
-      const boxes = gridBoxes({ n, rows: 3, x0: 150, wAvail: FAB.W - 190, pitchMax: 40, bw: 22, bd: 20, bh: 26, z, cls: "k-scrub", deco: deco.scrub });
+      const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(ax.scrubberStandby / u)), rows: 3, x0: 150, wAvail: FAB.W - 190, pitchMax: 40, bw: 22, bd: 20, bh: 26, z, cls: "k-scrub", deco: deco.scrub });
       const all = [];
       boxes.forEach((b, i) => {
         all.push(b, { x: b.x + b.w / 2 - 2.5, y: b.y + b.d / 2 - 2.5, z: z + b.h, w: 5, d: 5, h: 24, cls: "k-stack" });
@@ -3524,7 +3538,7 @@ window.Fab3D = {
       });
       drawBoxes(g, CUB.bx, boxes);
     });
-    level("cubroof", CUB, "廠務棟屋頂", `冷卻水塔 ${num(t.total)} 格`, (g, z) => {
+    level("cubroof", CUB, "廠務棟屋頂", `冷卻水塔 ${num(t.total)} 台`, (g, z) => {
       const u = unitFor(t.total, 44), n = Math.ceil(t.total / u);
       const boxes = gridBoxes({ n, nSb: Math.min(n - 1, Math.round(t.standby / u)), rows: 4, x0: 14, wAvail: CUB.W - 28, pitchMax: 34, bw: 28, bd: 26, bh: 24, z, cls: "k-cw", deco: deco.tower });
       boxes.forEach((b, i) => {
@@ -3535,7 +3549,7 @@ window.Fab3D = {
         if (!b.cls.includes("sb") && i % 5 === 1) plumes.push(XY(CUB.bx, b.x + b.w / 2, b.y + b.d / 2, z + b.h + 4));
       });
       drawBoxes(g, CUB.bx, boxes);
-      bayLabel(g, CUB.bx, z, 14, CUB.W - 14, `冷卻水塔：${num(t.run * k)} 格運轉＋${num(t.standby * k)} 格備援`, `冷卻水塔 ${num(t.total * k)} 格`);
+      bayLabel(g, CUB.bx, z, 14, CUB.W - 14, `冷卻水塔：${num(t.run * k)} 台運轉＋${num(t.standby * k)} 台備機`, `冷卻水塔 ${num(t.total * k)} 台`);
     });
 
     /* ===== 棟與棟之間的冰水管、氣流、水氣 ===== */
@@ -3577,8 +3591,8 @@ window.Fab3D = {
     const mid = id => G - (Z[id] + HT[id] / 2);
     const fabCo = [
       ["usub", "UTILITY SUBFAB", [["製程冷卻水熱交換器", num(hxN * k), "組"]]],
-      ["csub", "CLEAN SUBFAB", [["真空泵", num(ax.dryPumps * k), "台"], ["尾氣處理", num(ax.abatement * k), "台"]]],
-      ["clean", "潔淨室", [["製程機台", num(out.tools.count * k), "台"], ["面積", compact(out.scale.area * k), "m²"]]],
+      ["csub", "CLEAN SUBFAB", [["真空泵、尾氣處理", "示意", ""]]],
+      ["clean", "潔淨室", [["製程機台", "示意", ""], ["面積", compact(out.scale.area * k), "m²"]]],
       ["plenum", "天花板夾層", [["FFU", num(out.ffu.count * k), "台"]]],
       ["mech", "管線層", [["外氣空調箱 MAU", num(m.total * k), "台"]]]
     ];
@@ -3588,19 +3602,19 @@ window.Fab3D = {
     });
     callout(5, FAB.bx - 30, G - Z.roof - 22, "end", "屋頂", [["排氣洗滌塔", num(ax.scrubbers * k), "台"]]);
     co.append(seg(FAB.bx - 24, G - Z.roof - 22, FAB.bx - 4, G - Z.roof - 22, "co-line"));
-    callout(6, CUB.bx + 6, G - Z.cubroof - 96, "start", "廠務棟屋頂", [["冷卻水塔", num(t.total * k), "格"]]);
+    callout(6, CUB.bx + 6, G - Z.cubroof - 96, "start", "廠務棟屋頂", [["冷卻水塔", num(t.total * k), "台"]]);
     callout(7, CUB.bx + 6, G + 34, "start", "廠務棟機房", [["冰水主機", num(c.total * k), "台"]]);
     co.append(
       svg("text", { x: CUB.bx + 190, y: G + 44, class: "co-m" }, svg("tspan", { class: "w", text: "泵 " }), svg("tspan", { text: num((ax.chwPumps + ax.cwPumps) * k) }), svg("tspan", { class: "u", text: " 台" })),
       svg("text", { x: FAB.bx, y: G + 26, class: "cap", text: "FAB 棟：單一期的剖視，示意圖不依比例" }),
       svg("text", { x: FAB.bx, y: G + 46, class: "cap", text: k > 1 ? `標註的數字為全園區 ${k} 期合計；圖上的方塊數量是單一期` : "方塊數量依台數繪製，數量多的設備一個方塊代表多台" }));
-    // 圖例：顏色代表系統，外框暗色的方塊是備援機
+    // 圖例：顏色代表系統，外框暗色的方塊是備機機
     let lx = FAB.bx + 420;
     for (const [text, color] of [["空氣側", "#5aa9ff"], ["冰水側", "#1fc2aa"], ["冷卻水側", "#ff8f45"], ["製程機台", "#e6ebf2"], ["附屬與排氣", "#8693a8"]]) {
       co.append(svg("rect", { x: lx, y: G + 16, width: 11, height: 11, rx: 2, fill: color }), svg("text", { x: lx + 16, y: G + 26, class: "cap", text }));
       lx += 16 + [...text].length * 13 + 16;
     }
-    co.append(svg("rect", { x: lx, y: G + 16, width: 11, height: 11, rx: 2, fill: "#18212f", stroke: "#9db0c9" }), svg("text", { x: lx + 16, y: G + 26, class: "cap", text: "備援" }));
+    co.append(svg("rect", { x: lx, y: G + 16, width: 11, height: 11, rx: 2, fill: "#18212f", stroke: "#9db0c9" }), svg("text", { x: lx + 16, y: G + 26, class: "cap", text: "備機" }));
     root.append(co);
 
     if (!fab3d) $("#heroScene").replaceChildren(root);
@@ -3610,29 +3624,29 @@ window.Fab3D = {
     const q = (n, unit) => `${num(n * k)} ${unit}`;
     heroInfo = {
       roof: { name: "屋頂", desc: "製程排氣在這裡經洗滌塔處理，再由煙囪排放。", items: [
-        ["排氣洗滌塔", q(ax.scrubbers, "台"), `排氣量 ${compact(ax.exhaustCMH * k)} CMH；單台 ${compact(state.scrubberUnitCMH)} CMH（假設）`, "scrub"]] },
+        ["排氣洗滌塔", q(ax.scrubbers, "台"), `${num(ax.scrubberRun * k)} 運轉＋${num(ax.scrubberStandby * k)} 備機；排氣量 ${compact(ax.exhaustCMH * k)} CMH；單台 ${compact(state.scrubberUnitCMH)} CMH（假設）`, "scrub"]] },
       mech: { name: "管線層", desc: "各系統的主管線在這一層橫向分配；外氣空調箱沿兩側外牆排列，處理後的外氣往下送進天花板夾層。", items: [
         ["外氣空調箱 MAU", q(m.total, "台"), `${mauSplit(m, k)}；外氣 ${compact(m.oaCMH * k)} CMH`, "mau"],
         ["冷卻除濕負荷", `${compact(m.coolRT * k)} RT`, `楠梓設計焓 ${num(out.air.oa.h, 1)} kJ/kg`]] },
       plenum: { name: "天花板夾層", desc: "外氣和循環風在這裡混合，由 FFU 向下送進潔淨室；回風經乾盤管降溫後回到這一層。", items: [
-        ["FFU", q(out.ffu.count, "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`, "ffu"],
+        ["FFU", q(out.ffu.count, "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；總送風量 ${compact(out.ffu.recircFlow * 3600 * k)} CMH`, "ffu"],
         ["乾盤管 DCC", `${mw(out.dcc.kW * k)} MW`, out.dcc.units == null ? `迎風面積 ${num(Math.round(out.dcc.faceArea * k))} m²；組數未估算` : `${num(out.dcc.units * k)} 組`]] },
-      clean: { name: "潔淨室", desc: "製程機台所在的樓層，依製程分區；黃色是微影的黃光區。", items:
+      clean: { name: "潔淨室", desc: "製程機台所在的樓層，依製程分區；黃色是微影的黃光區。機台的種類與擺放是示意，沒有估算台數。", items:
         [["面積", `${compact(out.scale.area * k)} m²`, `約 ${num(Math.round(out.scale.area * k / 7140))} 座足球場`]]
-          .concat(out.tools.rows.map(r => [r.name, q(r.count, "台"), "", r.key])) },
+          .concat(out.tools.rows.map(r => [r.name, "", "", r.key])) },
       csub: { name: "Clean SubFab", desc: "機台的附屬設備放在正下方，管線穿過樓板接到機台。", items: [
-        ["真空泵", q(ax.dryPumps, "台"), `蝕刻、薄膜、擴散、植入機台每台配 ${num(state.dryPumpsPerTool, 1)} 台（假設）`, "pump"],
-        ["尾氣處理設備", q(ax.abatement, "台"), `蝕刻、薄膜、擴散機台每台配 ${num(state.abatementPerTool, 1)} 台（假設）`, "abate"]] },
+        ["真空泵", "示意", "沒有估算台數", "pump"],
+        ["尾氣處理設備", "示意", "沒有估算台數", "abate"]] },
       usub: { name: "Utility SubFab", desc: "廠務系統的主管路與熱交換設備。", items: [
         ["製程冷卻水熱交換器", q(hxN, "組"), `負荷 ${mw(out.pcw.kW * k)} MW；單組 ${num(state.pcwHxUnitKW)} kW（假設）`, "hx"],
         ["主管路與配電", "未估算", "冰水、製程冷卻水、排氣、氣體、純水"]] },
       cub: { name: "廠務棟機房", desc: "冰水主機把熱從冰水搬到冷卻水。", items: [
-        ["低溫冰水主機 5℃", q(lowN, "台"), `${num(c.lowRun * k)} 運轉＋${num(sb * k)} 備援；${compact(c.lowRT * k)} RT`, "chLow"],
-        ["中溫冰水主機 12℃", q(medN, "台"), `${num(c.medRun * k)} 運轉＋${num(sb * k)} 備援；${compact(c.medRT * k)} RT`, "chMed"],
+        ["低溫冰水主機 5℃", q(lowN, "台"), `${num(c.lowRun * k)} 運轉＋${num(sb * k)} 備機；${compact(c.lowRT * k)} RT`, "chLow"],
+        ["中溫冰水主機 12℃", q(medN, "台"), `${num(c.medRun * k)} 運轉＋${num(sb * k)} 備機；${compact(c.medRT * k)} RT`, "chMed"],
         ["冰水泵", q(ax.chwPumps, "台"), "每台冰水主機配一台", "chwp"],
         ["冷卻水泵", q(ax.cwPumps, "台"), "每台冰水主機配一台", "cwp"]] },
       cubroof: { name: "廠務棟屋頂", desc: "冷卻水塔讓水蒸發，把熱散到大氣。", items: [
-        ["冷卻水塔", q(t.total, "格"), `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備援；排熱 ${mw(t.rejectKW * k)} MW`, "tower"],
+        ["冷卻水塔", q(t.total, "台"), `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備機；排熱 ${mw(t.rejectKW * k)} MW`, "tower"],
         ["補水（設計尖峰）", `${num(Math.round(t.makeupCMD * k))} CMD`, `出水 ${num(t.cwSupplyT, 1)}℃`]] }
     };
     if (fab3d) {      // 3D 場景的廠務棟分兩層樓
@@ -3646,8 +3660,8 @@ window.Fab3D = {
     if (fab3d && two) for (let i = 1; i >= 0; i--) {
       const sfx = i ? "2" : "", clone = (id, items) => { heroInfo[id + sfx] = { ...heroInfo[id], name: heroInfo[id].name.replace(/（.層）$/, "") + storeyName[i], items }; };
       const base = { clean: heroInfo.clean.items, csub: heroInfo.csub.items, plenum: heroInfo.plenum.items };
-      clone("clean", [["面積", `${compact(plan.floors[i].area * k)} m²`, i ? "一層放不下的部分疊到這一層" : ""]].concat(out.tools.rows.map(r => [r.name, q(perTool[r.key][i], "台"), "", r.key]), plan.len - plan.floors[i].len > 8 ? [["預留擴充空間", `${compact((plan.len - plan.floors[i].len) * plan.wid * k)} m²`, "這一層還沒用到的樓板"]] : []));
-      clone("csub", base.csub.map(it => [it[0], q(part[it[3]][i], "台"), it[2], it[3]]));
+      clone("clean", [["面積", `${compact(plan.floors[i].area * k)} m²`, i ? "一層放不下的部分疊到這一層" : ""]].concat(out.tools.rows.map(r => [r.name, "", "", r.key]), plan.len - plan.floors[i].len > 8 ? [["預留擴充空間", `${compact((plan.len - plan.floors[i].len) * plan.wid * k)} m²`, "這一層還沒用到的樓板"]] : []));
+      clone("csub", base.csub);
       clone("plenum", [["FFU", q(part.ffu[i], "台"), `平均覆蓋率 ${num(out.ffu.coverage * 100)}％`, "ffu"]]);
     }
     const floors = floorNames(plan.storeys);
@@ -3663,10 +3677,10 @@ window.Fab3D = {
         usub: { hx: ["熱交換器", q(hxN, "組")], gear: ["配電盤", "示意"] }, mech: { mau: ["外氣空調箱 MAU", q(m.total, "台")] }, roof: { scrub: ["排氣洗滌塔", q(ax.scrubbers, "台")] },
         cub: { chLow: ["低溫冰水主機 5℃", q(lowN, "台")], chMed: ["中溫冰水主機 12℃", q(medN, "台")] },
         cubpump: { chwp: ["冰水泵", q(ax.chwPumps, "台")], cwp: ["冷卻水泵", q(ax.cwPumps, "台")], gear: ["配電盤", "示意"] },
-        cubroof: { tower: ["冷卻水塔", q(t.total, "格")] }
+        cubroof: { tower: ["冷卻水塔", q(t.total, "台")] }
       }, perStorey((i, s) => ({
-        ["csub" + s]: { pump: ["真空泵", q(part.pump[i], "台")], abate: ["尾氣處理", q(part.abate[i], "台")] },
-        ["clean" + s]: Object.assign({ dcc: ["乾盤管 DCC", "示意"] }, Object.fromEntries(out.tools.rows.map(r => [r.key, [r.name, q(perTool[r.key][i], "台")]]))),
+        ["csub" + s]: { pump: ["真空泵", "示意"], abate: ["尾氣處理", "示意"] },
+        ["clean" + s]: Object.assign({ dcc: ["乾盤管 DCC", "示意"] }, Object.fromEntries(out.tools.rows.map(r => [r.key, [r.name, ""]]))),
         ["plenum" + s]: { ffu: ["FFU", q(part.ffu[i], "台")] }
       })));
       const info3d = {
@@ -3674,19 +3688,19 @@ window.Fab3D = {
         plan: { storeys: plan.storeys, len: plan.len, wid: plan.wid },
         floors: plan.floors.map((fl, i) => ({ len: fl.len, tools: Object.fromEntries(out.tools.rows.map(r => [r.key, perTool[r.key][i]])), ffu: part.ffu[i], ffuLitho: lithoFfu * fl.share, dryPumps: part.pump[i], abatement: part.abate[i] })),
         pcwHx: hxN, pcwHxStandby: ax.pcwHxStandby,
-        mau: m.total, mauStandby: m.standby, scrubbers: ax.scrubbers,
-        lowN, medN, chillerStandby: sb, chwPumps: ax.chwPumps, cwPumps: ax.cwPumps, towers: t.total, towerStandby: t.standby, towerSide: Math.round(Math.min(15, Math.max(6, Math.sqrt(state.ctCellKW / 80))) * 10) / 10,      // 單格邊長：以每 m² 排熱 80 kW 換算（示意）
+        mau: m.total, mauStandby: m.standby, scrubbers: ax.scrubbers, scrubberStandby: ax.scrubberStandby,
+        lowN, medN, chillerStandby: sb, chwPumps: ax.chwPumps, cwPumps: ax.cwPumps, towers: t.total, towerStandby: t.standby, towerSide: Math.round(Math.min(16, Math.max(6, Math.sqrt(t.cellKW / 80))) * 10) / 10,      // 單台邊長：以每 m² 排熱 80 kW 換算（示意）
         labels: Object.assign({
           roof: ["屋頂", `排氣洗滌塔 ${num(ax.scrubbers * k)} 台`],
           mech: ["管線層", `外氣空調箱 MAU ${num(m.total * k)} 台`],
           usub: ["UTILITY SUBFAB", `製程冷卻水熱交換器 ${num(hxN * k)} 組`],
           cub: ["廠務棟 2 樓", `冰水主機 ${num(c.total * k)} 台`],
           cubpump: ["廠務棟 1 樓", `水泵 ${num((ax.chwPumps + ax.cwPumps) * k)} 台`],
-          cubroof: ["廠務棟屋頂", `冷卻水塔 ${num(t.total * k)} 格`]
+          cubroof: ["廠務棟屋頂", `冷卻水塔 ${num(t.total * k)} 台`]
         }, perStorey((i, s, tail) => ({
           ["plenum" + s]: ["天花板夾層" + tail, `FFU ${num(part.ffu[i] * k)} 台`],
-          ["clean" + s]: ["潔淨室" + tail, `製程機台 ${num(sumTools(i) * k)} 台`],
-          ["csub" + s]: ["CLEAN SUBFAB" + tail, `真空泵 ${num(part.pump[i] * k)} 台、尾氣處理 ${num(part.abate[i] * k)} 台`]
+          ["clean" + s]: ["潔淨室" + tail, "製程機台（示意）"],
+          ["csub" + s]: ["CLEAN SUBFAB" + tail, "真空泵、尾氣處理（示意）"]
         })))
       };
       const key3d = JSON.stringify(info3d);
@@ -3702,11 +3716,11 @@ window.Fab3D = {
     for (const b of document.querySelectorAll("[data-scope-btn]")) b.setAttribute("aria-pressed", String(b.dataset.scopeBtn === view.scope));
     const stats = [
       ["潔淨室面積", compact(out.scale.area * k), "m²", `約 ${num(Math.round(out.scale.area * k / 7140))} 座足球場`],
-      ["製程機台", num(out.tools.count * k), "台", `其中 EUV ${num(tr.euv.count * k)} 台`],
-      ["FFU", num(out.ffu.count * k), "台", `循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`],
-      ["外氣空調箱 MAU", num(m.total * k), "台", `外氣 ${compact(m.oaCMH * k)} CMH${m.standby ? "" : "\n未含備援"}`],
-      ["冰水主機", num(c.total * k), "台", `共 ${compact(c.totalRT * k)} RT`],
-      ["冷卻水塔", num(t.total * k), "格", `排熱 ${mw(t.rejectKW * k)} MW`]
+      ["製程排氣量", compact(ax.exhaustCMH * k), "CMH", `洗滌塔 ${num(ax.scrubberRun * k)} 運轉＋${num(ax.scrubberStandby * k)} 備機`],
+      ["FFU", num(out.ffu.count * k), "台", `總送風量 ${compact(out.ffu.recircFlow * 3600 * k)} CMH`],
+      ["外氣空調箱 MAU", num(m.total * k), "台", `${mauSplit(m, k)}\n外氣 ${compact(m.oaCMH * k)} CMH`],
+      ["冰水主機", num(c.total * k), "台", `${num((c.lowRun + c.medRun) * k)} 運轉＋${num(2 * sb * k)} 備機\n共 ${compact(c.totalRT * k)} RT`],
+      ["冷卻水塔", num(t.total * k), "台", `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備機\n排熱 ${mw(t.rejectKW * k)} MW`]
     ];
     if (!heroStatNodes.length) {
       for (let i = 0; i < stats.length; i++) {
@@ -3810,64 +3824,11 @@ window.Fab3D = {
   }
 
   /* ---------- 4 製程機台 ---------- */
-  function renderTools(out, k) {
-    const rows = out.tools.rows;
-    const W = 760, rowH = 28, top = 26, x0A = 170, x0B = 480, barMax = 200, thick = 14;
-    const H = top + rows.length * rowH + 6;
-    const maxCount = Math.max(...rows.map(r => r.count)) * k || 1;
-    const maxKW = Math.max(...rows.map(r => r.kW)) * k || 1;
-    const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "各類機台的台數與用電" });
-    root.append(
-      svg("rect", { x: x0A, y: 2, width: 10, height: 10, rx: 2, class: "f-s1" }),
-      svg("text", { x: x0A + 15, y: 11.5, class: "t2 sm", text: "台數" }),
-      svg("rect", { x: x0B, y: 2, width: 10, height: 10, rx: 2, class: "f-s2" }),
-      svg("text", { x: x0B + 15, y: 11.5, class: "t2 sm", text: "用電（MW）" }));
-    rows.forEach((r, i) => {
-      const y = top + i * rowH, cy = y + rowH / 2;
-      const wA = r.count * k / maxCount * barMax, wB = r.kW * k / maxKW * barMax;
-      const tipA = () => ({ title: r.name, rows: [
-        ["台數", num(r.count * k) + " 台"],
-        ...(r.passes == null ? [["規則", "與曝光機一對一"]] : [
-          ["單期每月加工片次", num(Math.round(r.passes))],
-          ["單機每月可加工片次", num(Math.round(r.passes / r.exact))],
-          ["單期未進位的需求", num(r.exact, 1) + " 台"]])] });
-      const tipB = () => ({ title: r.name, rows: [
-        ["用電", num(r.kW * k / 1000, 1) + " MW"], ["單機用電", num(r.unitKW) + " kW"], ["台數", num(r.count * k) + " 台"]] });
-      const hitA = svg("rect", { x: x0A, y, width: x0B - x0A - 20, height: rowH, class: "hitbox hit" });
-      const hitB = svg("rect", { x: x0B, y, width: W - x0B, height: rowH, class: "hitbox hit" });
-      bindTip(hitA, tipA);
-      bindTip(hitB, tipB);
-      root.append(
-        svg("text", { x: 0, y: cy + 4.5, text: r.name }),
-        svg("path", { d: hbar(x0A, cy - thick / 2, wA, thick), class: "f-s1" }),
-        svg("text", { x: x0A + wA + 6, y: cy + 4.5, class: "b", text: num(r.count * k) }),
-        svg("path", { d: hbar(x0B, cy - thick / 2, wB, thick), class: "f-s2" }),
-        svg("text", { x: x0B + wB + 6, y: cy + 4.5, class: "b", text: num(r.kW * k / 1000, 1) }),
-        hitA, hitB);
-    });
-    root.append(
-      svg("line", { x1: x0A - 0.5, y1: top, x2: x0A - 0.5, y2: H - 6, class: "axis" }),
-      svg("line", { x1: x0B - 0.5, y1: top, x2: x0B - 0.5, y2: H - 6, class: "axis" }));
-    fig("fig-tools").replaceChildren(root);
-
-    const byCount = out.tools.kWbyCount * k, byDensity = out.tools.kWbyDensity * k;
-    fig("fig-toolpower").replaceChildren(meterRow({
-      name: "機台用電",
-      sub: `目前空調負荷採用：${state.heatMethod === "tools" ? "機台加總" : "功率密度法"}`,
-      value: byCount, ref: byDensity,
-      figure: `機台加總 ${mw(byCount)} MW`,
-      figSub: `功率密度法 ${mw(byDensity)} MW；加總為其 ${num(byCount / byDensity * 100)}％`
-    }));
-
-    setTable("fig-tools",
-      [{ t: "類別" }, { t: "步驟數", n: true }, { t: "抽樣％", n: true }, { t: "片／時", n: true }, { t: "稼動率％", n: true },
-       { t: "台數", n: true }, { t: "單機 kW", n: true }, { t: "合計 MW", n: true }],
-      rows.map((r, i) => {
-        const t = state.tools[i];
-        return t.perScanner
-          ? [r.name, "—", "—", "—", "—", num(r.count * k), num(t.kW), num(r.kW * k / 1000, 1)]
-          : [r.name, num(t.steps), num(t.sampling * 100), num(t.wph), num(t.util * 100), num(r.count * k), num(t.kW), num(r.kW * k / 1000, 1)];
-      }).concat([["合計", num(out.tools.stepsTotal), "", "", "", num(out.tools.count * k), "", num(out.tools.kWbyCount * k / 1000, 1)]]));
+  function renderTools(out) {
+    fig("fig-tools").replaceChildren(el("table", { class: "tbl" },
+      el("thead", null, el("tr", null, ...["分區", "機台", "用途", "2 奈米製程的重點"].map(t => el("th", { scope: "col", text: t })))),
+      el("tbody", null, ...out.tools.rows.map(r => el("tr", null, el("td", { text: r.group }), el("th", { scope: "row", text: r.name }),
+        el("td", { text: EQ_USE[r.key] || "" }), el("td", { text: EQ_N2[r.key] || "" }))))));
   }
 
   /* ---------- 5 垂直斷面 ---------- */
@@ -3933,8 +3894,8 @@ window.Fab3D = {
       T(28, 84, "外氣", "t2 sm"),
       T(342, 88, `MAU ${num(m.total * k)} 台`, "b"),
       T(342, 105, `外氣 ${compact(m.oaCMH * k)} CMH；冷卻除濕 ${compact(m.coolRT * k)} RT`, "t2 sm"),
-      T(346, 146, `FFU ${compact(out.ffu.count * k)} 台；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s`, "b halo"),
-      T(138, 207, `製程機台 ${num(out.tools.count * k)} 台`, "b halo"),
+      T(346, 146, `FFU ${compact(out.ffu.count * k)} 台；總送風量 ${compact(out.ffu.recircFlow * 3600 * k)} CMH`, "b halo"),
+      T(138, 207, "製程機台（示意）", "b halo"),
       T(614, 192, `乾盤管 ${mw(out.dcc.kW * k)} MW`, "b halo", "end"),
       T(422, 391, "製程冷卻水", "t2 sm", "end"), T(422, 408, `${mw(out.pcw.kW * k)} MW`, "b", "end"),
       T(24, 338, "製程排氣", "t2 sm"), T(24, 365, `${mw(out.heat.toolToExh * k)} MW`, "b"),
@@ -3942,7 +3903,7 @@ window.Fab3D = {
       T(706, 320, "12℃ 冰水", "t2 sm", "middle", "rotate(-90 706 320)"),
       T(828, 389, "低溫 5℃", "t2 sm", "middle"), T(828, 407, `${num((c.lowRun + sb) * k)} 台`, "b", "middle"),
       T(932, 389, "中溫 12℃", "t2 sm", "middle"), T(932, 407, `${num((c.medRun + sb) * k)} 台`, "b", "middle"),
-      T(880, 214, `冷卻水塔 ${num(t.total * k)} 格`, "b", "middle"),
+      T(880, 214, `冷卻水塔 ${num(t.total * k)} 台`, "b", "middle"),
       T(880, 231, `排熱 ${mw(t.rejectKW * k)} MW 到大氣`, "t2 sm", "middle"));
 
     // 可互動的區域，畫在最上層
@@ -3957,11 +3918,11 @@ window.Fab3D = {
       [130, 122, 492, 50, () => ({ title: "天花板夾層：FFU", rows: [
         ["台數", `${num(out.ffu.count * k)} 台`],
         ["平均覆蓋率", `${num(out.ffu.coverage * 100)}％`],
-        ["循環風量", `${num(Math.round(out.ffu.recircFlow * k))} m³/s`],
+        ["總送風量", `${num(Math.round(out.ffu.recircFlow * 3600 * k))} CMH`],
         ["風機耗電", `${mw(out.ffu.kW * k)} MW`]] })],
       [130, 172, 492, 120, () => ({ title: "潔淨室", rows: [
         ["面積", `${num(Math.round(out.scale.area * k))} m²`],
-        ["製程機台", `${num(out.tools.count * k)} 台`],
+        ["製程機台", "示意，沒有估算台數"],
         ["機台用電", `${mw(out.heat.toolKW * k)} MW`],
         ["其中散到室內", `${mw(out.heat.toolToAir * k)} MW`],
         ["室內條件", `${num(state.roomT, 1)}℃／${num(state.roomRH)}％`]] })],
@@ -3982,7 +3943,7 @@ window.Fab3D = {
         ["壓縮機耗電", `${mw(c.kW * k)} MW`],
         ["冰水流量", `${num(Math.round((c.chwFlowLow + c.chwFlowMed) * k))} L/s`]] })],
       [770, 200, 220, 130, () => ({ title: "冷卻水塔", rows: [
-        ["格數", `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備援`],
+        ["台數", `${num(t.run * k)} 運轉＋${num(t.standby * k)} 備機`],
         ["排熱量", `${mw(t.rejectKW * k)} MW`],
         ["冷卻水量", `${compact(t.cwFlowCMH * k)} CMH`],
         ["出水／回水", `${num(t.cwSupplyT, 1)}℃／${num(t.cwReturnT, 1)}℃`],
@@ -3997,13 +3958,13 @@ window.Fab3D = {
 
     setTable("fig-section", [{ t: "位置" }, { t: "機組" }, { t: "數量", n: true }, { t: "負荷或流量", n: true }], [
       ["管線層", "外氣空調箱 MAU", `${num(m.total * k)} 台`, `${mw(m.coolKW * k)} MW`],
-      ["天花板夾層", "FFU", `${num(out.ffu.count * k)} 台`, `${num(Math.round(out.ffu.recircFlow * k))} m³/s`],
-      ["潔淨室", "製程機台", `${num(out.tools.count * k)} 台`, `${mw(out.heat.toolKW * k)} MW`],
+      ["天花板夾層", "FFU", `${num(out.ffu.count * k)} 台`, `${num(Math.round(out.ffu.recircFlow * 3600 * k))} CMH`],
+      ["潔淨室", "製程機台", "示意", `${mw(out.heat.toolKW * k)} MW`],
       ["回風道", "乾盤管 DCC", out.dcc.units == null ? "—" : `${num(out.dcc.units * k)} 組`, `${mw(out.dcc.kW * k)} MW`],
       ["Utility SubFab", "製程冷卻水熱交換", "—", `${mw(out.pcw.kW * k)} MW`],
       ["廠務棟", "低溫冰水主機 5℃", `${num((c.lowRun + sb) * k)} 台`, `${num(Math.round(c.lowRT * k))} RT`],
       ["廠務棟", "中溫冰水主機 12℃", `${num((c.medRun + sb) * k)} 台`, `${num(Math.round(c.medRT * k))} RT`],
-      ["廠務棟屋頂", "冷卻水塔", `${num(t.total * k)} 格`, `${mw(t.rejectKW * k)} MW`]
+      ["廠務棟屋頂", "冷卻水塔", `${num(t.total * k)} 台`, `${mw(t.rejectKW * k)} MW`]
     ]);
   }
 
@@ -4018,7 +3979,7 @@ window.Fab3D = {
     const cards = [
       { label: "FFU", unitName: "台", color: "var(--series-1)", run: out.ffu.count * k, standby: 0,
         cap: `${num(state.ffuArea, 2)} m²`, need: `濾網 ${num(Math.round(out.ffu.filterArea * k))} m²`,
-        sub: `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；循環風量 ${compact(out.ffu.recircFlow * k)} m³/s` },
+        sub: `平均覆蓋率 ${num(out.ffu.coverage * 100)}％；總送風量 ${compact(out.ffu.recircFlow * 3600 * k)} CMH` },
       { label: "外氣空調箱 MAU", unitName: "台", color: "var(--series-1)", run: out.mau.run * k, standby: out.mau.standby * k,
         cap: `${num(state.mauUnitCMH)} CMH`, need: `${num(Math.round(out.mau.oaCMH * k))} CMH`,
         sub: `外氣 ${compact(out.mau.oaCMH * k)} CMH；單台 ${compact(state.mauUnitCMH)} CMH` },
@@ -4028,14 +3989,17 @@ window.Fab3D = {
       { label: "中溫冰水主機（12℃）", unitName: "台", color: "var(--series-3)", run: c.medRun * k, standby: sb * k,
         cap: `${num(state.chillerUnitRT)} RT`, need: `${num(Math.round(c.medRT * k))} RT`,
         sub: `負荷 ${compact(c.medRT * k)} RT；單台 ${num(state.chillerUnitRT)} RT` },
-      { label: "冷卻水塔", unitName: "格", color: "var(--series-2)", run: out.tower.run * k, standby: out.tower.standby * k,
-        cap: `${num(state.ctCellKW)} kW`, need: `${num(Math.round(out.tower.rejectKW * k))} kW`,
-        sub: `排熱 ${mw(out.tower.rejectKW * k)} MW；單格 ${num(state.ctCellKW)} kW` }
+      { label: "冷卻水塔", unitName: "台", color: "var(--series-2)", run: out.tower.run * k, standby: out.tower.standby * k,
+        cap: `${num(Math.round(out.tower.cellKW))} kW`, need: `${num(Math.round(out.tower.rejectKW * k))} kW`,
+        sub: `排熱 ${mw(out.tower.rejectKW * k)} MW；單台 ${mw(out.tower.cellKW)} MW（風量 ${compact(state.ctAirCMH)} CMH）` },
+      { label: "排氣洗滌塔", unitName: "台", color: "var(--series-1)", run: out.aux.scrubberRun * k, standby: out.aux.scrubberStandby * k,
+        cap: `${num(state.scrubberUnitCMH)} CMH`, need: `${num(Math.round(out.aux.exhaustCMH * k))} CMH`,
+        sub: `製程排氣 ${compact(out.aux.exhaustCMH * k)} CMH；單台 ${compact(state.scrubberUnitCMH)} CMH` }
     ];
     fig("fig-units").replaceChildren(...cards.map(cd => {
       const total = cd.run + cd.standby, u = niceUnit(total);
       const grid = el("div", { class: "ua-grid", style: `--c:${cd.color}`, role: "img",
-        "aria-label": `${cd.label}：${num(cd.run)} 運轉${cd.standby ? `，${num(cd.standby)} 備援` : ""}` });
+        "aria-label": `${cd.label}：${num(cd.run)} 運轉${cd.standby ? `，${num(cd.standby)} 備機` : ""}` });
       const nRun = Math.max(1, Math.round(cd.run / u));
       const nSb = cd.standby ? Math.max(1, Math.round(cd.standby / u)) : 0;
       for (let i = 0; i < nRun; i++) grid.append(el("i"));
@@ -4043,12 +4007,12 @@ window.Fab3D = {
       return el("div", { class: "ua" },
         el("div", { class: "ua-label", text: cd.label }),
         el("div", { class: "ua-value" }, document.createTextNode(num(total)),
-          el("small", { text: cd.unitName + (cd.standby ? `（${num(cd.run)} 運轉＋${num(cd.standby)} 備援）` : "") })),
+          el("small", { text: cd.unitName + (cd.standby ? `（${num(cd.run)} 運轉＋${num(cd.standby)} 備機）` : "") })),
         el("div", { class: "ua-sub", text: cd.sub + (u > 1 ? `；每格代表 ${num(u)} ${cd.unitName}` : "") }),
         grid);
     }));
     setTable("fig-units",
-      [{ t: "機組" }, { t: "運轉", n: true }, { t: "備援", n: true }, { t: "合計", n: true }, { t: "單機容量", n: true }, { t: "需求", n: true }],
+      [{ t: "機組" }, { t: "運轉", n: true }, { t: "備機", n: true }, { t: "合計", n: true }, { t: "單機容量", n: true }, { t: "需求", n: true }],
       cards.map(cd => [cd.label, num(cd.run), num(cd.standby), num(cd.run + cd.standby), cd.cap, cd.need]));
   }
 
@@ -4136,7 +4100,7 @@ window.Fab3D = {
     const gapT = t.cwSupplyT - 29.4;
     const tiles = [
       { label: "冷卻水出水溫度", value: num(t.cwSupplyT, 1), unit: "℃",
-        sub: `設計濕球 ${num(d.wb, 1)}℃ ＋ 趨近溫度 ${num(state.ctApproach, 1)}℃` },
+        sub: `水塔設計濕球 ${num(state.ctDesignWb, 1)}℃ ＋ 趨近溫度 ${num(state.ctApproach, 1)}℃` },
       { label: gapT >= 0 ? "比講義的效率基準高" : "比講義的效率基準低", value: num(Math.abs(gapT), 1), unit: "℃",
         sub: "講義 HVAC p25 以入冷凝器 29.4℃ 為基準" },
       { label: "冷卻水可達 29.4℃ 的時數", value: num(Math.round(fc.hoursLectureBaseline)), unit: "小時／年",
@@ -4251,10 +4215,6 @@ window.Fab3D = {
         figure: `${num(ck.rtPerM2, 2)} RT/m²`, figSub: `參考 ${num(refRT, 2)}；${ratio(ck.rtPerM2, refRT)}` },
       { name: "外氣量", sub: "文獻的製程排氣量", value: ck.oaCMHperM2, refRange: lit.oaCMHperM2,
         figure: `${num(ck.oaCMHperM2)} CMH/m²`, figSub: `參考範圍 ${lit.oaCMHperM2[0]}～${lit.oaCMHperM2[1]}` },
-      { name: "製程機台數", sub: "文獻是成熟製程的量級", value: ck.toolsPer10k, refRange: lit.toolsPer10k,
-        figure: `${num(ck.toolsPer10k)} 台／萬片`, figSub: `參考範圍 ${lit.toolsPer10k[0]}～${lit.toolsPer10k[1]}` },
-      { name: "機台用電（加總法）", sub: "對照功率密度法", value: out.tools.kWbyCount * k, ref: out.tools.kWbyDensity * k,
-        figure: `${mw(out.tools.kWbyCount * k)} MW`, figSub: `參考 ${mw(out.tools.kWbyDensity * k)} MW；${ratio(out.tools.kWbyCount, out.tools.kWbyDensity)}` },
       { name: "有建模的用電", sub: "對照環評的用電上限", value: e.modeled * k, ref: A.phasePowerKW * k,
         figure: `${mw(e.modeled * k)} MW`, figSub: `參考 ${mw(A.phasePowerKW * k)} MW；${ratio(e.modeled, A.phasePowerKW)}` },
       { name: "水塔年平均蒸發量", sub: "對照環評的用水減污水", value: out.avg.evapCMD * k, ref: A.phaseLossCMD * k,

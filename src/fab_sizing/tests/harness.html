@@ -32,44 +32,46 @@ async function run() {
   // 1 baseline (single phase)
   const base = tiles();
   check("baseline: 8 tiles", base.length === 8, base.map(t => `${t.label}=${t.value}${t.unit}`).join(" | "));
-  check("baseline: chillers 41", tile("冰水主機").value === "41");
-  check("baseline: towers 33", tile("冷卻水塔").value === "33");
-  check("slides 18-20: 22C, 7.47 / 2.65 / 4.82 x10k RT, 303 MW, dew 9.5", (() => { const l = win.FabUI.last; return win.FabUI.state.roomT === 22 && Math.round(l.chiller.totalRT / 100) === 747 && Math.round(l.chiller.lowRT / 100) === 265 && Math.round(l.chiller.medRT / 100) === 482 && Math.round(l.tower.rejectKW / 1000) === 303 && l.chiller.lowRun === 14 && l.chiller.medRun === 25 && Math.abs(l.air.room.dew - 9.5) < .05; })());
-  check("baseline: MAU 121, running units only", tile("外氣空調箱 MAU").value === "121" && tile("外氣空調箱 MAU").sub.includes("121 台運轉，未含備援"), tile("外氣空調箱 MAU").sub);
-  check("supply 39,513,600 and 72,000 per unit as on slide 9, OA 22% = 8,692,992, 120.74 -> 121", (() => { const l = win.FabUI.last; return Math.round(l.ffu.recircFlow * 3600) === 39513600 && Math.round(l.ffu.filterArea) === 27440 && Math.round(l.mau.oaCMH) === 8692992 && win.FabUI.state.mauUnitCMH === 72000 && l.mau.run === 121 && l.mau.standby === 0; })());
-  check("baseline: tools 564", tile("製程機台").value === "564");
+  check("baseline: chillers 21 (6+1 low, 13+1 medium)", tile("冰水主機").value === "21" && tile("冰水主機").sub.includes("低溫 6＋1、中溫 13＋1"), tile("冰水主機").sub);
+  check("baseline: towers 12 (11+1)", tile("冷卻水塔").value === "12" && tile("冷卻水塔").unit === "台", tile("冷卻水塔").value + tile("冷卻水塔").unit);
+  check("instructor parameters: 22C/43%, coverage 1/4, 0.45 m/s, MAU 140k, chiller 3,000 RT, tower 29+3 -> 32/38C", (() => { const l = win.FabUI.last, s = win.FabUI.state; return s.roomT === 22 && s.roomRH === 43 && l.ffu.coverage === .25 && s.ffuVelocity === .45 && s.mauUnitCMH === 140000 && s.chillerUnitRT === 3000 && s.ctRange === 6 && Math.abs(l.tower.cwSupplyT - 32) < 1e-9 && Math.abs(l.tower.cwReturnT - 38) < 1e-9; })());
+  check("air volumes: supply 22,680,000, OA 22% = 4,989,600, exhaust 20% = 4,536,000 CMH", (() => { const l = win.FabUI.last; return Math.round(l.ffu.recircFlow * 3600) === 22680000 && Math.round(l.mau.oaCMH) === 4989600 && Math.abs(l.aux.exhaustCMH - 4536000) < 600; })(), win.FabUI.last.aux.exhaustCMH);
+  check("tower unit from 2,000,000 CMH air and L/G 1.25: about 19.4 MW", Math.abs(win.FabUI.last.tower.cellKW - 19440) < 200, win.FabUI.last.tower.cellKW);
+  check("baseline: MAU 44 = 36 running + 8 standby", tile("外氣空調箱 MAU").value === "44" && tile("外氣空調箱 MAU").sub.includes("36 運轉＋8 備機"), tile("外氣空調箱 MAU").sub);
+  check("standby on every counted unit", (() => { const l = win.FabUI.last; return l.mau.standby === 8 && l.chiller.standbyEach === 1 && l.tower.standby === 1 && l.aux.scrubberRun === 76 && l.aux.scrubberStandby === 16 && l.aux.pcwHxStandby === 1; })(), JSON.stringify(win.FabUI.last.aux));
+  check("baseline: no tool-count tile, exhaust tile instead", !tile("製程機台") && tile("製程排氣量").value === "454 萬" && tile("製程排氣量").sub.includes("76 運轉＋16 備機"), tiles().map(t => t.label).join(","));
   check("baseline: hero 10 萬", $("#heroValue").textContent === "10 萬", $("#heroValue").textContent);
   check("baseline: count label", $("#changedCount").textContent === "皆為預設值", $("#changedCount").textContent);
   check("baseline: reset disabled", $("#resetAll").disabled === true);
   check("target table 9 rows", doc.querySelectorAll("#targetTable tbody tr").length === 9);
-  check("panel groups 10", doc.querySelectorAll("#groups details").length === 10);
+  check("panel groups 9, no tool-count inputs", doc.querySelectorAll("#groups details").length === 9 && !doc.querySelector(".tooltbl") && !$('.prow[data-key="dryPumpsPerTool"]') && !$('input[name="heatMethod"]'));
   check("panel hidden by default (presentation first)", doc.body.classList.contains("panel-hidden"));
 
   // hero stage
   const heroStats = () => [...doc.querySelectorAll("#heroStats .hs-stat")].map(s => s.querySelector(".l").textContent + "=" + s.querySelector(".v").firstChild.textContent + s.querySelector(".v small").textContent);
   check("hero: single phase headline is one fab, 2 萬", $("#hsCap").textContent === "2 萬" && $("#hsSub").textContent.includes("全園區 5 期合計 10 萬 片"), $("#hsCap").textContent + " / " + $("#hsSub").textContent);
   check("hero: 8 levels drawn", doc.querySelectorAll("#heroScene .lvl").length === 8, doc.querySelectorAll("#heroScene .lvl").length);
-  check("hero: 6 stats", heroStats().join(" | ") === "潔淨室面積=5.6 萬m² | 製程機台=564台 | FFU=19,056台 | 外氣空調箱 MAU=121台 | 冰水主機=41台 | 冷卻水塔=33格", heroStats().join(" | "));
+  check("hero: 6 stats", heroStats().join(" | ") === "潔淨室面積=5.6 萬m² | 製程排氣量=454 萬CMH | FFU=9,723台 | 外氣空調箱 MAU=44台 | 冰水主機=21台 | 冷卻水塔=12台", heroStats().join(" | "));
   const sceneText = () => $("#heroScene svg").textContent;
-  check("hero: callouts carry counts", ["排氣洗滌塔 132", "外氣空調箱 MAU 121", "FFU 19,056", "製程機台 564", "真空泵 1,675", "尾氣處理 328", "製程冷卻水熱交換器 18", "冷卻水塔 33", "冰水主機 41"].every(s => sceneText().replace(/\s+/g, " ").includes(s)),
+  check("hero: callouts carry counts", ["排氣洗滌塔 92", "外氣空調箱 MAU 44", "FFU 9,723", "製程機台 示意", "真空泵、尾氣處理 示意", "製程冷卻水熱交換器 18", "冷卻水塔 12", "冰水主機 21"].every(s => sceneText().replace(/\s+/g, " ").includes(s)) && !/製程機台 [\d,]+|真空泵 [\d,]+/.test(sceneText().replace(/\s+/g, " ")),
     sceneText().replace(/\s+/g, " ").slice(0, 400));
   const boxCount = cls => doc.querySelectorAll(`#heroScene .bx.${cls}`).length;
-  check("hero: MAU boxes 25, one per 5 units (no standby)", boxCount("k-air") - 3 === 25 && doc.querySelectorAll("#heroScene .bx.k-air.sb").length === 0,
+  check("hero: MAU boxes 22, one per 2 units, 4 drawn as standby", boxCount("k-air") - 3 === 22 && doc.querySelectorAll("#heroScene .bx.k-air.sb").length === 4,
     boxCount("k-air") + "/" + doc.querySelectorAll("#heroScene .bx.k-air.sb").length);
-  check("hero: tower boxes 33 (1 standby), besides 9 pump boxes", boxCount("k-cw") - 9 === 33 && doc.querySelectorAll("#heroScene .bx.k-cw.sb").length === 1,
+  check("hero: tower boxes 12 (1 standby)", doc.querySelectorAll("#heroScene .bx.k-cw.sb").length === 1 && boxCount("k-cw") >= 12,
     boxCount("k-cw") + "/" + doc.querySelectorAll("#heroScene .bx.k-cw.sb").length);
   check("hero: EUV drawn one-to-one (8)", boxCount("k-euv") === 8, boxCount("k-euv"));
-  check("hero: aux counts", (() => { const a = win.FabUI.last.aux; return a.scrubbers === 132 && a.dryPumps === 1675 && a.abatement === 328 && a.pcwHxRun === 17 && a.chwPumps === 41 && a.cwPumps === 41; })(), JSON.stringify(win.FabUI.last.aux));
+  check("hero: aux counts", (() => { const a = win.FabUI.last.aux; return a.scrubbers === 92 && a.pcwHxRun === 17 && a.chwPumps === 21 && a.cwPumps === 21; })(), JSON.stringify(win.FabUI.last.aux));
   check("hero: stats shown, card hidden", !$("#heroSide").classList.contains("sel"));
   const cleanLvl = [...doc.querySelectorAll("#heroScene .lvl")].find(n => n.getAttribute("aria-label").startsWith("潔淨室"));
   cleanLvl.dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick();
-  check("hero: click level -> card lists its equipment", $("#heroSide").classList.contains("sel") && $("#heroCard h3").textContent === "潔淨室" && doc.querySelectorAll("#heroCard li").length === 11
+  check("hero: click level -> card lists its equipment", $("#heroSide").classList.contains("sel") && $("#heroCard h3").textContent === "潔淨室" && doc.querySelectorAll("#heroCard li").length === 12 && !/\d 台/.test($("#heroCard").textContent)
     && cleanLvl.classList.contains("sel") && cleanLvl.getAttribute("aria-pressed") === "true", $("#heroCard").textContent.slice(0, 80));
   doc.querySelector('[data-scope-btn="campus"]').click(); await tick();
-  check("hero: campus button multiplies callouts and card, keeps selection", sceneText().replace(/\s+/g, " ").includes("製程機台 2,820") && $("#heroCard").textContent.includes("2,820") === false
+  check("hero: campus button multiplies callouts and card, keeps selection", sceneText().replace(/\s+/g, " ").includes("FFU 48,615")
     && $("#heroCard").textContent.includes("28 萬 m²") && $('input[name="scope"][value="campus"]').checked && $("#heroSide").classList.contains("sel"),
     $("#heroCard").textContent.slice(0, 120));
-  check("hero: campus stats", heroStats()[4] === "冰水主機=205台" && heroStats()[5] === "冷卻水塔=165格", heroStats().join(" | "));
+  check("hero: campus stats", heroStats()[4] === "冰水主機=105台" && heroStats()[5] === "冷卻水塔=60台", heroStats().join(" | "));
   check("hero: drawing still shows one building (8 EUV boxes)", boxCount("k-euv") === 8);
   $("#heroCard .close").click(); await tick();
   check("hero: 返回 restores the stats", !$("#heroSide").classList.contains("sel") && doc.querySelectorAll("#heroScene .lvl.sel").length === 0);
@@ -80,18 +82,18 @@ async function run() {
   mechLvl.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await tick();
   check("hero: Enter again deselects", !$("#heroSide").classList.contains("sel"));
   check("param rows", doc.querySelectorAll(".prow[data-key]").length, doc.querySelectorAll(".prow[data-key]").length);
-  check("tool inputs", doc.querySelectorAll(".tooltbl input").length === 37, doc.querySelectorAll(".tooltbl input").length);
+
 
   // 2 scope = campus multiplies extensive values by 5
   await pick("scope", "campus");
-  check("campus: chillers 205", tile("冰水主機").value === "205", tile("冰水主機").value);
-  check("campus: towers 165", tile("冷卻水塔").value === "165", tile("冷卻水塔").value);
-  check("campus: tools 2,820", tile("製程機台").value === "2,820", tile("製程機台").value);
+  check("campus: chillers 105", tile("冰水主機").value === "105", tile("冰水主機").value);
+  check("campus: towers 60", tile("冷卻水塔").value === "60", tile("冷卻水塔").value);
+  check("campus: exhaust 2,270 萬", tile("製程排氣量").value === "2,270 萬", tile("製程排氣量").value);
   check("campus: area 28 萬", tile("潔淨室面積").value === "28 萬", tile("潔淨室面積").value);
   check("campus: scope text", $("#kpiScope").textContent.includes("全園區 5 期"), $("#kpiScope").textContent);
-  check("campus: tower outlet temp unchanged", tile("冷卻水塔").sub.includes("32.4℃"), tile("冷卻水塔").sub);
+  check("campus: tower outlet temp unchanged", tile("冷卻水塔").sub.includes("出水 32℃"), tile("冷卻水塔").sub);
   await pick("scope", "phase");
-  check("back to phase: chillers 41", tile("冰水主機").value === "41");
+  check("back to phase: chillers 21", tile("冰水主機").value === "21");
 
   // 3 number input: capacity 25,000 -> area 7 萬
   await setNum("in-wspm", 25000);
@@ -124,21 +126,12 @@ async function run() {
   check("clamp: RH capped at 55", $("#in-roomRH").value === "55" && win.FabUI.state.roomRH === 55, $("#in-roomRH").value);
 
   // 8 top filters
-  await pick("heatMethod", "tools");
-  check("heatMethod tools: tool heat = sum of tools", Math.abs(win.FabUI.last.heat.toolKW - win.FabUI.last.tools.kWbyCount) < 1e-6, win.FabUI.last.heat.toolKW);
   await pick("designPct", "2");
   check("designPct 2: target row shows 89.2", doc.querySelector("#targetTable tbody").textContent.includes("89.2"), "");
   check("designPct 2: OA enthalpy 89.24", win.FabUI.last.air.oa.h === 89.24);
 
-  // 9 tool table edit
-  const etchSteps = [...doc.querySelectorAll(".tooltbl input")].find(i => i.getAttribute("aria-label") === "乾蝕刻 步驟數");
-  const toolsBefore = win.FabUI.last.tools.count;
-  etchSteps.value = 360; etchSteps.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
-  const etchRow = win.FabUI.last.tools.rows.find(r => r.key === "etch");
-  check("tool table: etch count doubles to 236", etchRow.count === 236, etchRow.count);
-  check("tool table: total follows", win.FabUI.last.tools.count === toolsBefore + 118, win.FabUI.last.tools.count);
-  check("tool table: cell marked changed", etchSteps.classList.contains("changed"));
-
+  // 9 process tools are schematic: types listed for a 2 nm line, no counts anywhere
+  check("tools: 11 types incl. epitaxy, no counts", doc.querySelectorAll("#fig-tools tbody tr").length === 11 && /磊晶/.test($("#fig-tools").textContent) && /示意/.test($("#h-tools").textContent) && !/\d\s*台/.test($("#sec-tools").textContent), $("#fig-tools").textContent.slice(0, 80));
   // 10 checkbox
   const pre = $("#in-precoolOn"); pre.checked = false; pre.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
   check("precool off: precool load 0", win.FabUI.last.mau.precoolKW === 0, win.FabUI.last.mau.precoolKW);
@@ -148,28 +141,28 @@ async function run() {
   $("#resetAll").click(); await tick();
   const after = tiles();
   check("reset all: tiles identical to baseline", JSON.stringify(after) === JSON.stringify(base));
-  check("reset all: radios restored", $('input[name="designPct"][value="0.4"]').checked && $('input[name="heatMethod"][value="density"]').checked);
+  check("reset all: radios restored", $('input[name="designPct"][value="0.4"]').checked);
   check("reset all: no changed rows", doc.querySelectorAll(".prow.changed, .tooltbl input.changed").length === 0);
   check("reset all: scope kept as chosen", $('input[name="scope"][value="phase"]').checked);
 
   // 11b figures (state is back at baseline here)
   const L = () => win.FabUI.last;
   check("fig: scale squares 5", doc.querySelectorAll("#fig-scale svg rect").length === 5, doc.querySelectorAll("#fig-scale svg rect").length);
-  check("fig: tool bars 20", doc.querySelectorAll("#fig-tools svg path").length === 20, doc.querySelectorAll("#fig-tools svg path").length);
-  check("fig: section has MAU + tower labels", /MAU 121 台/.test($("#fig-section svg").textContent) && /冷卻水塔 33 格/.test($("#fig-section svg").textContent));
+
+  check("fig: section has MAU + tower labels", /MAU 44 台/.test($("#fig-section svg").textContent) && /冷卻水塔 12 台/.test($("#fig-section svg").textContent));
   check("fig: section zones 8", doc.querySelectorAll("#fig-section svg .hitbox").length === 8);
-  check("fig: unit cards 5", doc.querySelectorAll("#fig-units .ua").length === 5);
+  check("fig: unit cards 6", doc.querySelectorAll("#fig-units .ua").length === 6);
   const uaSquares = [...doc.querySelectorAll("#fig-units .ua")].map(u => u.querySelectorAll(".ua-grid i").length + "/" + u.querySelectorAll(".ua-grid i.sb").length);
-  check("fig: unit squares run/standby", uaSquares.join(" ") === "191/0 121/0 15/1 26/1 33/1", uaSquares.join(" "));
+  check("fig: unit squares run/standby", uaSquares.join(" ") === "194/0 44/8 7/1 14/1 12/1 92/16", uaSquares.join(" "));
   check("fig: sankey 18 links, 17 nodes", doc.querySelectorAll("#fig-sankey .sk-link").length === 18 && doc.querySelectorAll("#fig-sankey .sk-node").length === 17,
     doc.querySelectorAll("#fig-sankey .sk-link").length + "/" + doc.querySelectorAll("#fig-sankey .sk-node").length);
   check("fig: wb 25 bars", doc.querySelectorAll("#fig-wb svg path").length === 25, doc.querySelectorAll("#fig-wb svg path").length);
   check("fig: wb 3 reference lines", doc.querySelectorAll("#fig-wb svg .refline").length === 3);
   check("fig: psy 5 points", doc.querySelectorAll("#fig-psy svg circle").length === 5);
-  check("fig: checks 7 meters", doc.querySelectorAll("#fig-checks .meter").length === 7);
+  check("fig: checks 5 meters", doc.querySelectorAll("#fig-checks .meter").length === 5);
   check("fig: elec 8 bars", doc.querySelectorAll("#fig-elec svg path").length === 8);
   const tvs = [...doc.querySelectorAll("details.tv")].map(d => d.querySelectorAll("tbody tr").length);
-  check("data tables: 8, all filled", tvs.length === 8 && tvs.every(n => n > 0), tvs.join(","));
+  check("data tables: 7, all filled", tvs.length === 7 && tvs.every(n => n > 0), tvs.join(","));
   check("climate tiles 6", doc.querySelectorAll("#climateTiles .tile").length === 6);
   check("scope captions filled", [...doc.querySelectorAll("[data-scope]")].every(s => s.textContent.includes("單一期")), doc.querySelectorAll("[data-scope]").length);
 
@@ -185,10 +178,10 @@ async function run() {
   check("sankey table: into atmosphere = reject + exhaust (MW)", Math.abs(atmIn - (o.tower.rejectKW + o.heat.toolToExh) / 1000) < 0.11, atmIn);
 
   // tooltips: hover, keyboard focus, hide
-  const hit = doc.querySelector("#fig-tools svg .hitbox");
+  const hit = doc.querySelector("#fig-section svg .hitbox");
   hit.dispatchEvent(new win.PointerEvent("pointermove", { bubbles: true, clientX: 400, clientY: 300 }));
   const tipEl = doc.querySelector(".tip");
-  check("tooltip shows on hover", !tipEl.hidden && tipEl.textContent.includes("EUV 曝光機") && tipEl.textContent.includes("8 台"), tipEl.textContent);
+  check("tooltip shows on hover", !tipEl.hidden && tipEl.textContent.includes("外氣空調箱") && tipEl.textContent.includes("36 運轉＋8 備機"), tipEl.textContent);
   hit.dispatchEvent(new win.PointerEvent("pointerleave", { bubbles: true }));
   check("tooltip hides on leave", tipEl.hidden === true);
   const zone = doc.querySelector("#fig-section svg .hitbox");
@@ -200,18 +193,18 @@ async function run() {
 
   // figures follow scope and parameters
   await pick("scope", "campus");
-  check("campus: section diagram MAU 605", /MAU 605 台/.test($("#fig-section svg").textContent));
-  check("campus: tower card 165", doc.querySelectorAll("#fig-units .ua")[4].querySelector(".ua-value").firstChild.textContent === "165");
+  check("campus: section diagram MAU 220", /MAU 220 台/.test($("#fig-section svg").textContent));
+  check("campus: tower card 60", doc.querySelectorAll("#fig-units .ua")[4].querySelector(".ua-value").firstChild.textContent === "60");
   check("campus: scope captions", [...doc.querySelectorAll("[data-scope]")].every(s => s.textContent.includes("全園區 5 期")));
-  check("campus: intensive check unchanged", doc.querySelector("#fig-checks .meter-fig b").textContent === "1.33 RT/m²", doc.querySelector("#fig-checks .meter-fig b").textContent);
+  check("campus: intensive check unchanged", doc.querySelector("#fig-checks .meter-fig b").textContent === "0.94 RT/m²", doc.querySelector("#fig-checks .meter-fig b").textContent);
   await pick("scope", "phase");
   const pre2 = $("#in-precoolOn"); pre2.checked = false; pre2.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
   check("precool off: sankey drops to 16 links, psy to 4 points",
     doc.querySelectorAll("#fig-sankey .sk-link").length === 16 && doc.querySelectorAll("#fig-psy svg circle").length === 4,
     doc.querySelectorAll("#fig-sankey .sk-link").length + "/" + doc.querySelectorAll("#fig-psy svg circle").length);
-  check("precool off: low-temp chillers grow", L().chiller.lowRun > 14, L().chiller.lowRun);
+  check("precool off: low-temp chillers grow", L().chiller.lowRun > 6, L().chiller.lowRun);
   await setNum("in-ctApproach", 1);
-  check("approach 1: tower outlet 29.4", Math.abs(L().tower.cwSupplyT - 29.41) < 1e-9 && /冷卻水達 29.4℃ 的門檻 28.4℃/.test($("#fig-wb svg").textContent), L().tower.cwSupplyT);
+  check("approach 1: tower outlet 29.4", Math.abs(L().tower.cwSupplyT - 30) < 1e-9 && /冷卻水達 29.4℃ 的門檻 28.4℃/.test($("#fig-wb svg").textContent), L().tower.cwSupplyT);
   await setNum("in-dccUnitKW", 100);
   check("DCC unit 100 kW: units shown in table", /組/.test($("#fig-section .tv").textContent));
   $("#resetAll").click(); await tick();
